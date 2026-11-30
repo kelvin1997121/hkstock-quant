@@ -390,5 +390,33 @@
    "PFE",
    "MRK"
   ]
+ },
+ "2026-11-30": {
+  "regime_score": -45,
+  "label": "弱勢",
+  "short": [
+   "TSLA",
+   "PDD",
+   "TME",
+   "HD",
+   "SBUX",
+   "PYPL",
+   "MA",
+   "WMT",
+   "PANW",
+   "AAPL"
+  ],
+  "long": [
+   "MO",
+   "CVX",
+   "ABBV",
+   "XOM",
+   "COP",
+   "MRK",
+   "V",
+   "AAPL",
+   "PFE",
+   "JNJ"
+  ]
  }
 }
