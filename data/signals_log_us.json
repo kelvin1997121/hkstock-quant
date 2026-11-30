@@ -392,19 +392,19 @@
   ]
  },
  "2026-11-30": {
-  "regime_score": -45,
+  "regime_score": -46,
   "label": "弱勢",
   "short": [
    "TSLA",
    "PDD",
    "TME",
-   "HD",
-   "SBUX",
-   "PYPL",
+   "V",
    "MA",
-   "WMT",
-   "PANW",
-   "AAPL"
+   "LMT",
+   "HD",
+   "PYPL",
+   "SBUX",
+   "PANW"
   ],
   "long": [
    "MO",
@@ -412,9 +412,9 @@
    "ABBV",
    "XOM",
    "COP",
+   "AAPL",
    "MRK",
    "V",
-   "AAPL",
    "PFE",
    "JNJ"
   ]
