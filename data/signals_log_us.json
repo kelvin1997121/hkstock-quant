@@ -418,5 +418,33 @@
    "PFE",
    "JNJ"
   ]
+ },
+ "2026-12-01": {
+  "regime_score": -12,
+  "label": "震盪",
+  "short": [
+   "TSLA",
+   "PDD",
+   "TME",
+   "SBUX",
+   "COHR",
+   "GOOGL",
+   "PYPL",
+   "PANW",
+   "AMZN",
+   "NEE"
+  ],
+  "long": [
+   "MO",
+   "CVX",
+   "XOM",
+   "V",
+   "COP",
+   "ABBV",
+   "MRK",
+   "PFE",
+   "COST",
+   "JNJ"
+  ]
  }
 }
