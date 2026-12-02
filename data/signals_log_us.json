@@ -446,5 +446,33 @@
    "COST",
    "JNJ"
   ]
+ },
+ "2026-12-02": {
+  "regime_score": -8,
+  "label": "震盪",
+  "short": [
+   "TSLA",
+   "TME",
+   "PANW",
+   "SBUX",
+   "NEE",
+   "MA",
+   "RTX",
+   "NOC",
+   "PYPL",
+   "LMT"
+  ],
+  "long": [
+   "MO",
+   "CVX",
+   "V",
+   "XOM",
+   "COP",
+   "ABBV",
+   "MRK",
+   "PFE",
+   "LLY",
+   "JNJ"
+  ]
  }
 }
