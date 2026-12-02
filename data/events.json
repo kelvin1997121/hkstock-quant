@@ -882,10 +882,10 @@
 "v": 2
 },
 "MRVL": {
-"earnings": "2026-12-01",
+"earnings": "2027-03-04",
 "earnings_est": false,
 "ex_div": "2026-10-09",
-"fetched": "2026-11-30",
+"fetched": "2026-12-02",
 "v": 2
 },
 "MS": {
@@ -938,10 +938,10 @@
 "v": 2
 },
 "NIO": {
-"earnings": "2026-12-01",
+"earnings": "2027-03-09",
 "earnings_est": false,
 "ex_div": null,
-"fetched": "2026-11-30",
+"fetched": "2026-12-02",
 "v": 2
 },
 "NKE": {
