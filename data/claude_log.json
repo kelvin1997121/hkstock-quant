@@ -297,6 +297,15 @@
    "confidence": 35,
    "picks": [],
    "logged": "2026-12-01 08:38"
+  },
+  "2026-12-01": {
+   "call": "震盪",
+   "confidence": 35,
+   "picks": [
+    "GOOGL",
+    "PYPL"
+   ],
+   "logged": "2026-12-02 08:37"
   }
  }
 }
