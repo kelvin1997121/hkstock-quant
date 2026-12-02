@@ -1,9 +1,39 @@
 {
  "start": "2026-11-10T07:02:10Z",
  "capital": 100000.0,
- "through": "2026-12-02T01:30:00Z",
- "cash": 99432.55262593462,
- "positions": {},
+ "through": "2026-12-02T14:30:00Z",
+ "cash": 85549.89726159765,
+ "positions": {
+  "GOOGL": {
+   "shares": 6,
+   "cost": 295.33166666666665,
+   "market": "us",
+   "opened": "2026-12-02",
+   "reason": "AI股反彈、創20日新高、資金流入;標普高過200天線,不受L2限制。限價近買入區上緣,止蝕271.94附近,注碼細因波幅處高位",
+   "order": 57,
+   "setup": "突破",
+   "ctx": {
+    "market": "us",
+    "regime": "震盪",
+    "regime_score": -12,
+    "theme": "大型科技",
+    "theme_verdict": "觀望",
+    "short_score": 77.0,
+    "long_score": 32.0,
+    "rsi": 54.0,
+    "ret5": 0.0634,
+    "ret20": 0.0752,
+    "above_ma50": false,
+    "above_ma200": false,
+    "earn_days": 64,
+    "stop_pct": -0.078
+   },
+   "entry_at_open": false,
+   "risk": 23.33166666666665,
+   "stop": 272.0,
+   "target": 340.0
+  }
+ },
  "orders": {
   "1": {
    "status": "filled",
@@ -41,7 +71,7 @@
    "note": ""
   },
   "57": {
-   "status": "pending",
+   "status": "filled",
    "seen": 0,
    "note": ""
   }
@@ -156,6 +186,16 @@
    "fee_hkd": 15.92,
    "fx": 7.8406,
    "why": "止蝕"
+  },
+  {
+   "date": "2026-12-02",
+   "ticker": "GOOGL",
+   "side": "buy",
+   "shares": 6,
+   "price": 295.0,
+   "fee_hkd": 15.59,
+   "fx": 7.8345,
+   "why": "單號 57"
   }
  ],
  "trades": [
@@ -370,7 +410,7 @@
    "r": 0.21
   }
  ],
- "fees": 370.6397900533676,
+ "fees": 386.230444726944,
  "history": {
   "2026-11-10": {
    "equity": 100049.19,
@@ -457,7 +497,7 @@
    "bench": 95738.23
   },
   "2026-12-03": {
-   "equity": 99258.54,
+   "equity": 99258.55,
    "bench": 96066.79
   }
  },
