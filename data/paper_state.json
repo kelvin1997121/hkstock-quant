@@ -1,7 +1,7 @@
 {
  "start": "2026-11-10T07:02:10Z",
  "capital": 100000.0,
- "through": "2026-12-01T14:30:00Z",
+ "through": "2026-12-02T01:30:00Z",
  "cash": 99432.55262593462,
  "positions": {},
  "orders": {
@@ -37,6 +37,11 @@
   },
   "33": {
    "status": "filled",
+   "seen": 0,
+   "note": ""
+  },
+  "57": {
+   "status": "pending",
    "seen": 0,
    "note": ""
   }
