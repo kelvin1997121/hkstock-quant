@@ -721,10 +721,10 @@
 "v": 2
 },
 "CRM": {
-"earnings": "2026-12-02",
+"earnings": "2027-02-24",
 "earnings_est": false,
 "ex_div": "2026-09-17",
-"fetched": "2026-11-30",
+"fetched": "2026-12-03",
 "v": 2
 },
 "CRWD": {
@@ -1113,10 +1113,10 @@
 "v": 2
 },
 "SNOW": {
-"earnings": "2026-12-02",
+"earnings": "2027-02-24",
 "earnings_est": false,
 "ex_div": null,
-"fetched": "2026-11-30",
+"fetched": "2026-12-03",
 "v": 2
 },
 "SPCX": {
