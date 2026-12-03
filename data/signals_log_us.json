@@ -476,19 +476,19 @@
   ]
  },
  "2026-12-03": {
-  "regime_score": -10,
+  "regime_score": -11,
   "label": "震盪",
   "short": [
    "TSLA",
-   "CRWD",
-   "PANW",
    "LMT",
    "NOC",
+   "CRWD",
    "RTX",
+   "PANW",
    "IONQ",
    "CSCO",
    "RGTI",
-   "COHR"
+   "NEE"
   ],
   "long": [
    "MO",
