@@ -474,5 +474,33 @@
    "LLY",
    "JNJ"
   ]
+ },
+ "2026-12-03": {
+  "regime_score": -11,
+  "label": "震盪",
+  "short": [
+   "TSLA",
+   "LMT",
+   "CRWD",
+   "PANW",
+   "NOC",
+   "RTX",
+   "IONQ",
+   "CSCO",
+   "RGTI",
+   "NEE"
+  ],
+  "long": [
+   "MO",
+   "CVX",
+   "V",
+   "MRK",
+   "XOM",
+   "PM",
+   "JNJ",
+   "ABBV",
+   "LLY",
+   "COST"
+  ]
  }
 }
