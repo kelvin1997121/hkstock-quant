@@ -530,5 +530,33 @@
    "COST",
    "LLY"
   ]
+ },
+ "2026-12-07": {
+  "regime_score": -56,
+  "label": "弱勢",
+  "short": [
+   "CSCO",
+   "MO",
+   "LMT",
+   "MA",
+   "RTX",
+   "PANW",
+   "NOC",
+   "LLY",
+   "ANET",
+   "MCD"
+  ],
+  "long": [
+   "MO",
+   "ABBV",
+   "CVX",
+   "V",
+   "JNJ",
+   "MRK",
+   "XOM",
+   "AAPL",
+   "SBUX",
+   "LLY"
+  ]
  }
 }
