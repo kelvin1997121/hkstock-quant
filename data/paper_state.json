@@ -521,18 +521,22 @@
   "2026-12-07": {
    "equity": 99181.05,
    "bench": 93997.25
+  },
+  "2026-12-08": {
+   "equity": 99130.65,
+   "bench": 93823.85
   }
  },
  "outlook": {
-  "date": "2026-12-07",
+  "date": "2026-12-08",
   "tickers": [
    "GOOGL"
   ],
   "data": {
    "GOOGL": {
-    "date": "2026-12-07",
-    "est": false,
-    "per_share": 0.22
+    "date": "2027-03-08",
+    "est": true,
+    "per_share": 0.21
    }
   }
  }
