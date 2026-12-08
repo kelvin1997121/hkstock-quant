@@ -560,19 +560,19 @@
   ]
  },
  "2026-12-08": {
-  "regime_score": -46,
+  "regime_score": -47,
   "label": "弱勢",
   "short": [
    "MO",
    "CSCO",
    "PDD",
-   "PANW",
    "MA",
+   "PANW",
    "V",
-   "LMT",
+   "ABBV",
    "NOC",
-   "LLY",
-   "ABBV"
+   "LMT",
+   "LLY"
   ],
   "long": [
    "MO",
