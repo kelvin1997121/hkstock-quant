@@ -586,5 +586,33 @@
    "SBUX",
    "COP"
   ]
+ },
+ "2026-12-09": {
+  "regime_score": -46,
+  "label": "弱勢",
+  "short": [
+   "CSCO",
+   "MO",
+   "PANW",
+   "V",
+   "PDD",
+   "VST",
+   "ABBV",
+   "AAPL",
+   "BTI",
+   "WPM"
+  ],
+  "long": [
+   "MO",
+   "ABBV",
+   "CVX",
+   "LLY",
+   "V",
+   "JNJ",
+   "MRK",
+   "AAPL",
+   "SBUX",
+   "XOM"
+  ]
  }
 }
