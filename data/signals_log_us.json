@@ -588,19 +588,19 @@
   ]
  },
  "2026-12-09": {
-  "regime_score": -46,
+  "regime_score": -45,
   "label": "弱勢",
   "short": [
    "CSCO",
    "MO",
-   "PANW",
    "V",
-   "PDD",
+   "PANW",
    "VST",
+   "PDD",
    "ABBV",
-   "AAPL",
-   "BTI",
-   "WPM"
+   "LMT",
+   "WPM",
+   "AAPL"
   ],
   "long": [
    "MO",
