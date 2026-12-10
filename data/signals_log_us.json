@@ -614,5 +614,33 @@
    "SBUX",
    "XOM"
   ]
+ },
+ "2026-12-10": {
+  "regime_score": -65,
+  "label": "弱勢",
+  "short": [
+   "ABBV",
+   "PANW",
+   "CSCO",
+   "NOC",
+   "LMT",
+   "MO",
+   "RTX",
+   "V",
+   "SPCX",
+   "TME"
+  ],
+  "long": [
+   "MO",
+   "ABBV",
+   "CVX",
+   "COST",
+   "MRK",
+   "AAPL",
+   "LLY",
+   "COP",
+   "XOM",
+   "V"
+  ]
  }
 }
