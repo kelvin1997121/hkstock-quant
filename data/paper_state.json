@@ -1,39 +1,9 @@
 {
  "start": "2026-11-10T07:02:10Z",
  "capital": 100000.0,
- "through": "2026-12-10T01:30:00Z",
- "cash": 85549.89726159765,
- "positions": {
-  "GOOGL": {
-   "shares": 6,
-   "cost": 295.33166666666665,
-   "market": "us",
-   "opened": "2026-12-02",
-   "reason": "AI股反彈、創20日新高、資金流入;標普高過200天線,不受L2限制。限價近買入區上緣,止蝕271.94附近,注碼細因波幅處高位",
-   "order": 57,
-   "setup": "突破",
-   "ctx": {
-    "market": "us",
-    "regime": "震盪",
-    "regime_score": -12,
-    "theme": "大型科技",
-    "theme_verdict": "觀望",
-    "short_score": 77.0,
-    "long_score": 32.0,
-    "rsi": 54.0,
-    "ret5": 0.0634,
-    "ret20": 0.0752,
-    "above_ma50": false,
-    "above_ma200": false,
-    "earn_days": 64,
-    "stop_pct": -0.078
-   },
-   "entry_at_open": false,
-   "risk": 23.33166666666665,
-   "stop": 272.0,
-   "target": 340.0
-  }
- },
+ "through": "2026-12-10T14:30:00Z",
+ "cash": 98310.904181901,
+ "positions": {},
  "orders": {
   "1": {
    "status": "filled",
@@ -206,6 +176,16 @@
    "fee_hkd": 15.59,
    "fx": 7.8345,
    "why": "單號 57"
+  },
+  {
+   "date": "2026-12-10",
+   "ticker": "GOOGL",
+   "side": "sell",
+   "shares": 6,
+   "price": 271.864,
+   "fee_hkd": 16.06,
+   "fx": 7.833,
+   "why": "止蝕"
   }
  ],
  "trades": [
@@ -418,9 +398,44 @@
    },
    "order": 5,
    "r": 0.21
+  },
+  {
+   "ticker": "GOOGL",
+   "market": "us",
+   "opened": "2026-12-02",
+   "closed": "2026-12-10",
+   "shares": 6,
+   "entry": 295.3317,
+   "exit": 271.864,
+   "pnl_hkd": -1118.99,
+   "pnl_pct": -0.0806,
+   "why": "止蝕",
+   "reason": "AI股反彈、創20日新高、資金流入;標普高過200天線,不受L2限制。限價近買入區上緣,止蝕271.94附近,注碼細因波幅處高位",
+   "id": 7,
+   "div_hkd": 0.0,
+   "entry_at_open": false,
+   "setup": "突破",
+   "ctx": {
+    "market": "us",
+    "regime": "震盪",
+    "regime_score": -12,
+    "theme": "大型科技",
+    "theme_verdict": "觀望",
+    "short_score": 77.0,
+    "long_score": 32.0,
+    "rsi": 54.0,
+    "ret5": 0.0634,
+    "ret20": 0.0752,
+    "above_ma50": false,
+    "above_ma200": false,
+    "earn_days": 64,
+    "stop_pct": -0.078
+   },
+   "order": 57,
+   "r": -1.02
   }
  ],
- "fees": 386.230444726944,
+ "fees": 402.2880951023102,
  "history": {
   "2026-11-10": {
    "equity": 100049.19,
@@ -535,7 +550,7 @@
    "bench": 93632.8
   },
   "2026-12-11": {
-   "equity": 98311.72,
+   "equity": 98310.9,
    "bench": 92972.14
   }
  },
