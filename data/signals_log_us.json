@@ -642,5 +642,33 @@
    "XOM",
    "V"
   ]
+ },
+ "2026-12-11": {
+  "regime_score": -53,
+  "label": "弱勢",
+  "short": [
+   "PDD",
+   "SPCX",
+   "TME",
+   "META",
+   "RTX",
+   "NOC",
+   "CSCO",
+   "ABBV",
+   "PANW",
+   "V"
+  ],
+  "long": [
+   "ABBV",
+   "MO",
+   "CVX",
+   "MRK",
+   "COST",
+   "AAPL",
+   "LLY",
+   "V",
+   "JNJ",
+   "BRK-B"
+  ]
  }
 }
