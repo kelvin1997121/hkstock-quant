@@ -644,7 +644,7 @@
   ]
  },
  "2026-12-11": {
-  "regime_score": -53,
+  "regime_score": -52,
   "label": "弱勢",
   "short": [
    "PDD",
@@ -652,11 +652,11 @@
    "TME",
    "META",
    "RTX",
+   "ABBV",
    "NOC",
    "CSCO",
-   "ABBV",
-   "PANW",
-   "V"
+   "V",
+   "PANW"
   ],
   "long": [
    "ABBV",
