@@ -675,16 +675,16 @@
   "regime_score": -66,
   "label": "弱勢",
   "short": [
-   "SPCX",
    "MCD",
+   "SPCX",
    "RTX",
    "NOC",
+   "V",
    "CSCO",
    "PDD",
-   "V",
-   "TME",
    "LMT",
-   "AVGO"
+   "AVGO",
+   "TME"
   ],
   "long": [
    "MO",
