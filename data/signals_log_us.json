@@ -670,5 +670,33 @@
    "JNJ",
    "BRK-B"
   ]
+ },
+ "2026-12-14": {
+  "regime_score": -66,
+  "label": "弱勢",
+  "short": [
+   "SPCX",
+   "MCD",
+   "RTX",
+   "NOC",
+   "CSCO",
+   "PDD",
+   "V",
+   "TME",
+   "LMT",
+   "AVGO"
+  ],
+  "long": [
+   "MO",
+   "ABBV",
+   "AAPL",
+   "COST",
+   "CVX",
+   "MRK",
+   "V",
+   "JNJ",
+   "LLY",
+   "BRK-B"
+  ]
  }
 }
