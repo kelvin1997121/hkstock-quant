@@ -698,5 +698,33 @@
    "LLY",
    "BRK-B"
   ]
+ },
+ "2026-12-15": {
+  "regime_score": -59,
+  "label": "弱勢",
+  "short": [
+   "TME",
+   "SPCX",
+   "MCD",
+   "PDD",
+   "CSCO",
+   "AVGO",
+   "CIEN",
+   "PANW",
+   "META",
+   "RTX"
+  ],
+  "long": [
+   "ABBV",
+   "MO",
+   "COST",
+   "AAPL",
+   "JNJ",
+   "MRK",
+   "V",
+   "SBUX",
+   "BRK-B",
+   "LLY"
+  ]
  }
 }
