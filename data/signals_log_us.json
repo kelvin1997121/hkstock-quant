@@ -700,19 +700,19 @@
   ]
  },
  "2026-12-15": {
-  "regime_score": -59,
+  "regime_score": -60,
   "label": "弱勢",
   "short": [
    "TME",
    "SPCX",
-   "MCD",
    "PDD",
+   "MCD",
    "CSCO",
-   "AVGO",
    "CIEN",
+   "AVGO",
    "PANW",
    "META",
-   "RTX"
+   "COHR"
   ],
   "long": [
    "ABBV",
