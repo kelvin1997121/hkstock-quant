@@ -728,7 +728,7 @@
   ]
  },
  "2026-12-16": {
-  "regime_score": -57,
+  "regime_score": -58,
   "label": "弱勢",
   "short": [
    "ANET",
@@ -739,8 +739,8 @@
    "PANW",
    "SPCX",
    "AVGO",
-   "CIEN",
-   "NOC"
+   "NOC",
+   "CIEN"
   ],
   "long": [
    "ABBV",
