@@ -726,5 +726,33 @@
    "BRK-B",
    "LLY"
   ]
+ },
+ "2026-12-16": {
+  "regime_score": -57,
+  "label": "弱勢",
+  "short": [
+   "ANET",
+   "CSCO",
+   "COHR",
+   "TME",
+   "MU",
+   "PANW",
+   "SPCX",
+   "AVGO",
+   "CIEN",
+   "NOC"
+  ],
+  "long": [
+   "ABBV",
+   "MO",
+   "COST",
+   "AAPL",
+   "JNJ",
+   "MRK",
+   "LLY",
+   "V",
+   "BRK-B",
+   "MA"
+  ]
  }
 }
