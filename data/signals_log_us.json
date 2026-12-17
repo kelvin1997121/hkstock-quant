@@ -754,5 +754,33 @@
    "BRK-B",
    "MA"
   ]
+ },
+ "2026-12-17": {
+  "regime_score": -12,
+  "label": "震盪",
+  "short": [
+   "CSCO",
+   "ANET",
+   "COHR",
+   "ARM",
+   "ORCL",
+   "MU",
+   "AVGO",
+   "SPCX",
+   "CIEN",
+   "MRVL"
+  ],
+  "long": [
+   "ABBV",
+   "MO",
+   "AAPL",
+   "COST",
+   "CVX",
+   "JNJ",
+   "MRK",
+   "V",
+   "BRK-B",
+   "LLY"
+  ]
  }
 }
