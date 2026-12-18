@@ -507,6 +507,16 @@
    "confidence": 30,
    "picks": [],
    "logged": "2026-12-17 08:32"
+  },
+  "2026-12-17": {
+   "call": "偏升",
+   "confidence": 35,
+   "picks": [
+    "ANET",
+    "CSCO",
+    "AVGO"
+   ],
+   "logged": "2026-12-18 08:32"
   }
  }
 }
