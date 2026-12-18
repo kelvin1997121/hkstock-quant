@@ -784,19 +784,19 @@
   ]
  },
  "2026-12-18": {
-  "regime_score": -3,
+  "regime_score": -2,
   "label": "震盪",
   "short": [
    "ANET",
    "CSCO",
-   "RGTI",
-   "PLTR",
-   "ARM",
    "SPCX",
-   "PANW",
+   "ARM",
+   "PLTR",
    "CEG",
-   "IONQ",
-   "COHR"
+   "LMT",
+   "RGTI",
+   "COHR",
+   "IONQ"
   ],
   "long": [
    "ABBV",
