@@ -816,13 +816,13 @@
   "label": "震盪",
   "short": [
    "ANET",
-   "CSCO",
    "AVGO",
+   "CSCO",
    "ARM",
    "CEG",
-   "PANW",
-   "PLTR",
    "VST",
+   "PLTR",
+   "PANW",
    "META",
    "BRK-B"
   ],
@@ -836,7 +836,7 @@
    "JNJ",
    "V",
    "COP",
-   "XOM"
+   "SBUX"
   ]
  }
 }
