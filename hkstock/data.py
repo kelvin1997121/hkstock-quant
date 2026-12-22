@@ -30,6 +30,18 @@ class Prices:
     high: pd.DataFrame
     low: pd.DataFrame
     volume: pd.DataFrame
+    observed: pd.DataFrame | None = None
+
+    def tradable(self) -> pd.Series:
+        """Latest row has an observed, positive OHLC and traded volume for a stock."""
+        mask = self.observed if self.observed is not None else self.observed_bars()
+        return mask.iloc[-1]
+
+    def observed_bars(self) -> pd.DataFrame:
+        # Do this BEFORE forward-filling prices so absent/partial bars do not become eligible.
+        good = lambda f: f.gt(0) & f.lt(float("inf"))
+        return (good(self.close) & good(self.high) & good(self.low) & good(self.volume)
+                & self.high.ge(self.low))
 
     @property
     def turnover(self) -> pd.DataFrame:
@@ -55,8 +67,8 @@ def _download(tickers: list[str], period: str) -> pd.DataFrame:
 
 def _split(df: pd.DataFrame, tickers: list[str]) -> Prices:
     def field(name):
-        out = df[name] if name in df.columns.get_level_values(0) else pd.DataFrame()
-        return out.reindex(columns=[t for t in tickers if t in out.columns])
+        out = df[name] if name in df.columns.get_level_values(0) else pd.DataFrame(index=df.index)
+        return out.reindex(columns=tickers)
     close = field("Close")
     keep = [t for t in close.columns if close[t].notna().sum() > 60]
     missing = sorted(set(tickers) - set(keep))
@@ -78,8 +90,9 @@ def load(m: Market, period: str = "5y") -> tuple[Prices, pd.DataFrame]:
     prices = Prices(*(getattr(prices, f)[rows] for f in ("close", "high", "low", "volume")))
     # a stock with no bar on a trading day (suspended, or Yahoo late with today's bar) keeps its last
     # price for up to 5 days instead of dropping out with no price; volume for those days is 0
+    observed = prices.observed_bars()
     prices = Prices(prices.close.ffill(limit=5), prices.high.ffill(limit=5), prices.low.ffill(limit=5),
-                    prices.volume.fillna(0))
+                    prices.volume.fillna(0), observed)
     try:
         g = _download(list(m.context), period)["Close"]
         g.index = pd.to_datetime(g.index).tz_localize(None)
