@@ -104,8 +104,8 @@ def market_session(m: Market, ts: datetime | None = None) -> str:
     hm = ts.hour * 100 + ts.minute
     if hm < 930:
         return "開市前"
-    lag = 15 if m.key == "hk" else 5  # Yahoo delay before the closing print settles
-    if hm < 1600 + lag:
+    early = market_days.is_early_close(m.key, ts.date())
+    if hm < market_days.analysis_end_hm(m.key, early):
         return "盤中"
     return "收市後"
 
