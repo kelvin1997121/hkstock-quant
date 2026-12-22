@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import getpass
 import json
+import math
 import os
 import sys
 from datetime import datetime
@@ -70,15 +71,24 @@ def parse_holdings(text: str) -> tuple[list[dict], dict | None]:
         if not line or line.startswith("#"):
             continue
         parts = line.replace(",", " ").split() if not line.upper().startswith("MARGIN") else line.split()
+        if not parts:
+            continue
         if parts[0].upper() == "MARGIN":
-            kv = dict(p.split("=", 1) for p in parts[2:] if "=" in p)
-            margin = {"tickers": [norm(t) for t in parts[1].split(",")], "loan_usd": float(kv.get("loan_usd", 0)),
-                      "maint": float(kv.get("maint", 0.4)), "fx": float(kv.get("fx", 7.8))}
+            try:
+                kv = dict(p.split("=", 1) for p in parts[2:] if "=" in p)
+                margin = {"tickers": [norm(t) for t in parts[1].split(",")], "loan_usd": float(kv.get("loan_usd", 0)),
+                          "maint": float(kv.get("maint", 0.4)), "fx": float(kv.get("fx", 7.8))}
+            except (IndexError, ValueError):
+                margin = None
+                print("  alerts: invalid MARGIN configuration; estimate unavailable")
             continue
         try:
-            rows.append({"ticker": norm(parts[0]), "qty": float(parts[1]), "cost": float(parts[2])})
+            qty, cost = float(parts[1]), float(parts[2])
+            if not (positive(qty) and positive(cost)):
+                raise ValueError("quantity and cost must be positive and finite")
+            rows.append({"ticker": norm(parts[0]), "qty": qty, "cost": cost})
         except (IndexError, ValueError):
-            print(f"  alerts: skipped a holdings line that is not 'code qty cost'")
+            print("  alerts: skipped an invalid holdings line; quantity and cost must be positive")
     return rows, margin
 
 
@@ -91,18 +101,38 @@ def _load():
     return data
 
 
+def positive(value) -> bool:
+    return isinstance(value, (int, float)) and math.isfinite(value) and value > 0
+
+
+def price_available(stock) -> bool:
+    return bool(stock and not stock.get("stale") and positive(stock.get("close")))
+
+
 def margin_estimate(margin: dict, stocks: dict) -> dict | None:
     if not margin:
         return None
-    val = sum(stocks[t]["close"] * q for t, q in margin["qty"].items() if t in stocks)
-    if not val:
+    qty, fx, loan, maint = margin["qty"], margin["fx"], margin["loan_usd"], margin["maint"]
+    if (not qty or set(qty) != set(margin.get("tickers", qty)) or not positive(fx)
+            or not math.isfinite(loan) or loan < 0 or not math.isfinite(maint) or not 0 <= maint <= 1):
         return None
-    fx = margin["fx"]
-    equity = (val - margin["loan_usd"]) * fx
-    liq = equity - margin["maint"] * val * fx
-    lev = val * fx / equity if equity > 0 else None
-    drop = liq / ((1 - margin["maint"]) * val * fx) if val else None  # all fall together by this much -> call
-    return {"value_hkd": val * fx, "equity_hkd": equity, "liquidity_hkd": liq, "leverage": lev, "call_drop": drop}
+    if any(not positive(q) or not price_available(stocks.get(t)) for t, q in qty.items()):
+        return None  # an incomplete/stale account can produce a dangerously wrong estimate
+    # Yahoo closes are in each stock's listing currency; debt is explicitly USD.
+    val = sum(stocks[t]["close"] * q * (1 if t.endswith(".HK") else fx) for t, q in qty.items())
+    equity = val - loan * fx
+    liq = equity - maint * val
+    lev = val / equity if equity > 0 else None
+    drop = 0.0 if liq <= 0 else liq / ((1 - maint) * val) if maint < 1 else None
+    return {"value_hkd": val, "equity_hkd": equity, "liquidity_hkd": liq, "leverage": lev, "call_drop": drop}
+
+
+def margin_summary(mg: dict) -> str:
+    leverage = f"{mg['leverage']:.2f} 倍" if mg["leverage"] is not None else "不適用(淨值非正)"
+    drop = mg["call_drop"]
+    risk = ("估算已觸及或跌穿孖展門檻" if drop == 0 else
+            f"一齊再跌約 {drop * 100:.0f}% 會觸及門檻" if drop is not None else "無法估算下跌幅度")
+    return f"估算剩餘流動性 HK${mg['liquidity_hkd']:,.0f},槓桿 {leverage}；{risk}，請以券商顯示為準"
 
 
 def run() -> None:
@@ -111,6 +141,7 @@ def run() -> None:
         print("  alerts: no HOLDINGS secret, nothing to do")
         return
     holds, margin = parse_holdings(text)
+    margin_configured = any(line.strip().upper().split()[:1] == ["MARGIN"] for line in text.splitlines())
     data = _load()
     stocks = {**data.get("hk", {}).get("stocks", {}), **data.get("us", {}).get("stocks", {})}
     state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
@@ -121,7 +152,7 @@ def run() -> None:
 
     for h in holds:
         t, s = h["ticker"], stocks.get(h["ticker"])
-        if not s:
+        if not price_available(s):
             continue
         nm, st = f"{s['name']}({t})", state.setdefault(t, {})
         pl = s["close"] / h["cost"] - 1
@@ -157,15 +188,24 @@ def run() -> None:
 
     mg = None
     if margin:
-        margin["qty"] = {h["ticker"]: h["qty"] for h in holds if h["ticker"] in margin["tickers"]}
+        margin["qty"] = {}
+        for h in holds:
+            if h["ticker"] in margin["tickers"]:
+                t = h["ticker"]
+                margin["qty"][t] = margin["qty"].get(t, 0.0) + h["qty"]
         mg = margin_estimate(margin, stocks)
-        if mg:
+    if margin_configured:
+        if not mg:
+            if not state.get("margin_unavailable"):
+                alerts.append("⚠️ 孖展估算暫不可用(數據缺漏、過時或配置無效)，請直接核對券商。")
+            state["margin_unavailable"] = True
+        else:
+            state.pop("margin_unavailable", None)
             prev = state.get("liq_alerted")
             low = mg["liquidity_hkd"] < LIQ_FLOOR
-            fell = prev is not None and mg["liquidity_hkd"] < prev * 0.75
+            fell = prev is not None and mg["liquidity_hkd"] < prev - abs(prev) * 0.25
             if (low and not state.get("liq_low")) or fell:
-                alerts.append(f"🚨 孖展戶口估算剩餘流動性 HK${mg['liquidity_hkd']:,.0f}(槓桿 {mg['leverage']:.2f} 倍),"
-                              f"請打開富途核對;一齊再跌約 {mg['call_drop'] * 100:.0f}% 會追孖展")
+                alerts.append("🚨 孖展戶口 " + margin_summary(mg))
                 state["liq_alerted"] = mg["liquidity_hkd"]
             state["liq_low"] = low
             if prev is None:
@@ -174,7 +214,7 @@ def run() -> None:
     today = now.strftime("%Y-%m-%d")
     digest = None
     if now.weekday() < 5 and now.hour >= 8 and state.get("digest_day") != today:
-        digest = build_digest(holds, stocks, data, mg, fx_of)
+        digest = build_digest(holds, stocks, data, mg, fx_of, margin_configured=margin_configured)
         state["digest_day"] = today
 
     if first_run:
@@ -191,12 +231,13 @@ def run() -> None:
         STATE.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
 
 
-def build_digest(holds, stocks, data, mg, fx_of) -> str:
-    lines, tot, cost = [], 0.0, 0.0
+def build_digest(holds, stocks, data, mg, fx_of, margin_configured=False) -> str:
+    lines, tot, cost, incomplete = [], 0.0, 0.0, False
     for h in holds:
         s = stocks.get(h["ticker"])
-        if not s:
-            lines.append(f"· {h['ticker']}:未有數據")
+        if not price_available(s):
+            incomplete = True
+            lines.append(f"· {h['ticker']}:成交數據缺漏或過時，未計入摘要")
             continue
         fx = fx_of(h["ticker"])
         tot += s["close"] * h["qty"] * fx
@@ -207,12 +248,13 @@ def build_digest(holds, stocks, data, mg, fx_of) -> str:
         lines.append(f"{trend} {s['name']} {s['close']:.2f}({(s.get('ret1') or 0) * 100:+.1f}%) 盈虧 {pl * 100:+.0f}% "
                      f"| 長線止蝕參考 {s['plan']['long']['stop'] or '–'}{extra}")
     head = [f"🌅 每日持倉摘要 {datetime.now(HKT):%m-%d}",
-            f"總值 HK${tot:,.0f} 盈虧 HK${tot - cost:,.0f}({(tot / cost - 1) * 100:+.1f}%)" if cost else ""]
+            f"{'已知部分' if incomplete else ''}總值 HK${tot:,.0f} 盈虧 HK${tot - cost:,.0f}({(tot / cost - 1) * 100:+.1f}%)" if cost else ""]
     for k, d in data.items():
         head.append(f"{d['market']['name']}型勢:{d['regime']['label']}({d['regime']['score']:+})")
     if mg:
-        head.append(f"孖展估算:流動性 HK${mg['liquidity_hkd']:,.0f},槓桿 {mg['leverage']:.2f} 倍,"
-                    f"一齊跌約 {mg['call_drop'] * 100:.0f}% 先追孖展(以富途顯示為準)")
+        head.append("孖展: " + margin_summary(mg))
+    elif margin_configured:
+        head.append("孖展估算暫不可用，請直接核對券商。")
     head.append("✅ 企穩50/200天線 ⚠️ 跌穿50天線 🔻 200天線之下")
     return "\n".join(x for x in head if x) + "\n\n" + "\n".join(lines) + \
         "\n\n只係數據整理,唔係投資建議。https://kelvin1997121.github.io/hkstock-quant/"

@@ -628,7 +628,11 @@ function parseHoldings(text){
 }
 function holdingNotes(s, h){
   const n = [], lp = s.plan.long, sp = s.plan.short;
-  if (s.suspended) n.push(["wrn", "近 10 日冇成交(可能停牌),價錢係最後成交價"]);
+  if (s.suspended) n.push(["wrn", "近 10 日冇成交(可能停牌),分析用最後成交價"]);
+  if (s.stale) {
+    n.push(["wrn", "本日成交數據未齊或冇成交，評分及買賣位暫不可用；請核對券商最新價"]);
+    return n;
+  }
   if (earnNote(s)) n.push(["wrn", earnNote(s)]);
   if (lp.stop && s.close < lp.stop) n.push(["neg", `已跌穿長線止蝕參考位 ${px(lp.stop)}`]);
   if (s.above_ma200 === false) n.push(["neg", "企喺200天線之下,長線趨勢向下"]);
@@ -649,7 +653,7 @@ function renderHoldings(){
   const out = rows.map(h => {
     const s0 = all[h.ticker], lv = s0 && LIVE[tcCode(h.ticker)], us = !h.ticker.endsWith(".HK"), fx = us ? USDHKD : 1;
     const s = s0 && lv ? {...s0, close: lv.price, ret1: lv.pct / 100} : s0;  // live price when available
-    if (!s || !isFinite(h.qty) || !isFinite(h.cost) || h.cost <= 0) return {h, s: null};
+    if (!s || !Number.isFinite(s.close) || s.close <= 0 || !Number.isFinite(h.qty) || h.qty <= 0 || !Number.isFinite(h.cost) || h.cost <= 0) return {h, s: null};
     const val = s.close * h.qty * fx, cost = h.cost * h.qty * fx; h.pl = s.close / h.cost - 1;
     tot += val; totCost += cost; known++; themeVal[s.theme] = (themeVal[s.theme]||0) + val;
     if (s.above_ma200 === false) below200 += val;
@@ -675,7 +679,7 @@ function renderHoldings(){
       const s = o.s, h = o.h;
       return `<tr><td>${esc(s.name)} <span class="sub">${esc(h.ticker)}</span></td><td>${px(s.close)} <span class="${cls(s.ret1)}">${pct(s.ret1)}</span></td><td>${px(h.cost)}</td>
         <td class="${cls(h.pl)}">${pct(h.pl)}</td><td>${(o.val/tot*100).toFixed(0)}%</td><td>${s.short_score==null?"–":Math.round(s.short_score)}</td><td>${s.long_score==null?"–":Math.round(s.long_score)}</td>
-        <td>${px(s.plan.support)} / ${px(s.plan.resistance)}</td><td>${px(s.plan.short.stop)} / ${px(s.plan.long.stop)}</td>
+        <td>${s.stale ? "–" : px(s.plan.support) + " / " + px(s.plan.resistance)}</td><td>${s.stale ? "–" : px(s.plan.short.stop) + " / " + px(s.plan.long.stop)}</td>
         <td class="l">${holdingNotes(s, h).map(([c,t]) => `<div class="${c}">${esc(t)}</div>`).join("") || "–"}</td></tr>`; }).join("") + `</table></div>
     <div class="sub" style="margin-top:8px">分數 0-100 = 喺股票池入面排第幾(100 最強)。美股按 1 美元 = 7.8 港元計。以上只係數據整理,唔係買賣建議。</div>`;
 }
