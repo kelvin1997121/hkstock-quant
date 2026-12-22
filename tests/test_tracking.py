@@ -30,3 +30,12 @@ def test_claude_record_series(tmp_path, monkeypatch):
     s = res["series"][0]
     assert s["date"] == d and s["call"] == "偏跌" and s["excess"] is None
     assert s["ok"] == (s["index_ret"] < 0)
+
+
+
+def test_system_record_keeps_first_after_close_call(tmp_path, monkeypatch):
+    monkeypatch.setattr(tracking, "DATA", tmp_path)
+    tracking.record("2026-12-24", {"score": 20, "label": "偏好"}, ["AAA"], ["BBB"], "_us")
+    tracking.record("2026-12-24", {"score": -20, "label": "偏淡"}, ["CCC"], [], "_us")
+    assert tracking.load("_us")["2026-12-24"] == {"regime_score": 20, "label": "偏好",
+                                                  "short": ["AAA"], "long": ["BBB"]}
