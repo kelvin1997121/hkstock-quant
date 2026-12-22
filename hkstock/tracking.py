@@ -27,6 +27,8 @@ def load(suffix: str = "") -> dict:
 def record(date: str, regime: dict, short: list[str], long: list[str], suffix: str = "") -> None:
     log = load(suffix)
     LOG = _log(suffix)
+    if date in log:
+        return  # keep the first after-close call immutable, like the trade-plan record
     log[date] = {"regime_score": regime["score"], "label": regime["label"], "short": short, "long": long}
     LOG.parent.mkdir(parents=True, exist_ok=True)
     LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -415,18 +415,24 @@ function pickCard(p, kind){
 }
 
 // stale-data warning: during the market's session, analysis older than 45 minutes is flagged
-function tzNow(tz){
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {timeZone: tz, weekday: "short", hour: "2-digit",
-    minute: "2-digit", hourCycle: "h23"}).formatToParts(new Date()).map(x => [x.type, x.value]));
-  return {wd: p.weekday, hm: parseInt(p.hour, 10) * 100 + parseInt(p.minute, 10)};
+function tzNow(tz, date = new Date()){
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {timeZone: tz, weekday: "short",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit",
+    minute: "2-digit", hourCycle: "h23"}).formatToParts(date).map(x => [x.type, x.value]));
+  return {wd: p.weekday, hm: parseInt(p.hour, 10) * 100 + parseInt(p.minute, 10),
+    date: `${p.year}-${p.month}-${p.day}`};
 }
-function tzDate(tz){ return new Intl.DateTimeFormat("en-CA", {timeZone: tz}).format(new Date()); }  // YYYY-MM-DD
-function inSession(key){
+function inSession(key, now = new Date()){
   const tz = key === "hk" ? "Asia/Hong_Kong" : "America/New_York";
-  const {wd, hm} = tzNow(tz);
+  const {wd, hm, date} = tzNow(tz, now);
   if (wd === "Sat" || wd === "Sun") return false;
-  if ((DATA[key]?.market?.holidays || []).includes(tzDate(tz))) return false;  // exchange holiday
-  return hm >= 930 && hm <= (key === "hk" ? 1615 : 1605);
+  const calendar = DATA[key]?.market || {};
+  if ((calendar.holidays || []).includes(date)) return false;
+  const early = (calendar.early_closes || []).includes(date);
+  // Defaults allow the page to render an older cached data file during rollout.
+  const cutoff = calendar.analysis_end_hm?.[early ? "early" : "regular"] ??
+    (key === "hk" ? (early ? 1225 : 1625) : (early ? 1305 : 1605));
+  return hm >= 930 && hm < cutoff;
 }
 // Claude's cloud routine runs on weekdays at 08:30 and 17:30 HKT, with backup runs 2 and 5 hours later.
 // Says so when the latest slot has no analysis (mirrors routine_status in hkstock/ai_tools.py).
