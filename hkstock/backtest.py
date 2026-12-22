@@ -24,43 +24,65 @@ import pandas as pd
 
 def _ic_test(score: pd.DataFrame, fwd: pd.DataFrame, step: int, overlap: float = 1.0, top: int = 10):
     dates = score.index[::step]
-    ics, ex, hits = [], [], []
+    ics, ex, hits, used = [], [], [], []
+    missing, undefined = 0, 0
     for d in dates:
-        s, r = score.loc[d], fwd.loc[d]
-        ok = s.notna() & r.notna()
-        if ok.sum() < 20:
+        s = score.loc[d]
+        # Rank only with information known at the signal date. Never use future
+        # outcomes to choose a survivor instead of an originally selected stock.
+        s = s[np.isfinite(s)]
+        if len(s) < 20:
             continue
-        s, r = s[ok], r[ok]
-        ics.append(s.rank().corr(r.rank()))
-        topn = r[s.nlargest(top).index].mean()
+        picks = s.nlargest(top).index
+        r = fwd.loc[d].reindex(s.index)
+        # No imputed return or incomplete benchmark basket counts as a true outcome.
+        if not np.isfinite(r).all():
+            missing += 1
+            continue
+        ic = s.rank().corr(r.rank())
+        if not np.isfinite(ic):
+            undefined += 1
+            continue
+        ics.append(ic)
+        topn = r[picks].mean()
         ex.append(topn - r.mean())
         hits.append(topn > r.mean())
-    if len(ics) < 10:
-        return None
+        used.append(d)
+    if not used:
+        return {"n": 0, "ic": None, "t": None, "top_excess": None, "hit": None,
+                "start": None, "end": None, "missing_dates": missing, "undefined_dates": undefined}
     ics, ex = np.array(ics), np.array(ex)
-    t = ics.mean() / (ics.std(ddof=1) / np.sqrt(len(ics))) / np.sqrt(overlap)
-    return {"n": len(ics), "ic": round(float(ics.mean()), 3), "t": round(float(t), 2),
-            "top_excess": round(float(ex.mean()) * 100, 2), "hit": round(float(np.mean(hits)) * 100, 1),
-            "start": str(dates[0].date()), "end": str(dates[-1].date())}
+    se = ics.std(ddof=1) / np.sqrt(len(ics)) if len(ics) >= 10 else np.nan
+    t = ics.mean() / se / np.sqrt(overlap) if np.isfinite(se) and se > 0 else None
+    return {"n": len(ics), "ic": round(float(ics.mean()), 3), "t": float(t) if t is not None else None,
+            "top_excess": float(ex.mean()) * 100, "hit": round(float(np.mean(hits)) * 100, 1),
+            "start": str(used[0].date()), "end": str(used[-1].date()),
+            "missing_dates": missing, "undefined_dates": undefined}
 
 
 def run(prices, short: pd.DataFrame, long: pd.DataFrame, regime_score: pd.Series, index: str = "^HSI",
         cost: float = 0.003, index_name: str = "恒指") -> dict:
-    c = prices.close[short.columns]
+    observed = prices.valid_bars()[short.columns]
+    c = prices.close[short.columns].where(observed)
     fwd5 = c.shift(-5) / c - 1
     fwd60 = c.shift(-60) / c - 1
     out = {}
 
-    r = _ic_test(short, fwd5, step=5)
+    r = _ic_test(short.where(observed).iloc[:-5], fwd5, step=5)
     if r:
-        r["top_excess_net"] = round(r["top_excess"] - cost * 100, 2)
-        r["pass"] = bool(r["t"] >= 2.0 and r["top_excess_net"] > 0)
+        net = r["top_excess"] - cost * 100 if r["top_excess"] is not None else None
+        r["pass"] = bool(r["t"] is not None and r["t"] >= 2.0 and net is not None and net > 0)
+        r["top_excess_net"] = round(net, 2) if net is not None else None
+        r["top_excess"] = round(r["top_excess"], 2) if r["top_excess"] is not None else None
+        r["t"] = round(r["t"], 2) if r["t"] is not None else None
         r["rule"] = f"每5日揀分數最高10隻,持5日;IC t值 ≥ 2 及扣{cost * 100:.1f}%成本後跑贏平均先算合格"
     out["short"] = r
 
-    r = _ic_test(long, fwd60, step=20, overlap=3)
+    r = _ic_test(long.where(observed).iloc[:-60], fwd60, step=20, overlap=3)
     if r:
-        r["pass"] = bool(r["t"] >= 2.0 and r["top_excess"] > 0)
+        r["pass"] = bool(r["t"] is not None and r["t"] >= 2.0 and r["top_excess"] is not None and r["top_excess"] > 0)
+        r["top_excess"] = round(r["top_excess"], 2) if r["top_excess"] is not None else None
+        r["t"] = round(r["t"], 2) if r["t"] is not None else None
         r["rule"] = "每20日揀分數最高10隻,持60日;重疊調整後 t ≥ 2 及跑贏平均先算合格"
     out["long"] = r
 
@@ -69,14 +91,14 @@ def run(prices, short: pd.DataFrame, long: pd.DataFrame, regime_score: pd.Series
     df = pd.DataFrame({"s": regime_score, "r": f5}).dropna().iloc[::5]
     if len(df) > 30:
         corr = df["s"].corr(df["r"])
-        t = corr * np.sqrt((len(df) - 2) / max(1 - corr ** 2, 1e-9))
+        t = corr * np.sqrt((len(df) - 2) / max(1 - corr ** 2, 1e-9)) if np.isfinite(corr) else None
         bull = df.loc[df["s"] >= 15, "r"]
         bear = df.loc[df["s"] <= -15, "r"]
-        out["regime"] = {"n": len(df), "corr": round(float(corr), 3), "t": round(float(t), 2),
+        out["regime"] = {"n": len(df), "corr": round(float(corr), 3) if np.isfinite(corr) else None, "t": round(float(t), 2) if t is not None else None,
                          "bull_n": int(len(bull)), "bull_ret": round(float(bull.mean() * 100), 2) if len(bull) else None,
                          "bear_n": int(len(bear)), "bear_ret": round(float(bear.mean() * 100), 2) if len(bear) else None,
                          "all_ret": round(float(df["r"].mean() * 100), 2),
                          "start": str(df.index[0].date()), "end": str(df.index[-1].date()),
-                         "pass": bool(t >= 2.0),
+                         "pass": bool(t is not None and t >= 2.0),
                          "rule": f"型勢分數同之後5日{index_name}回報嘅相關;t ≥ 2 先算合格"}
     return out
