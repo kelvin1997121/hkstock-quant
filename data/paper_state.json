@@ -1,9 +1,39 @@
 {
  "start": "2026-11-10T07:02:10Z",
  "capital": 100000.0,
- "through": "2026-12-22T01:30:00Z",
- "cash": 98310.904181901,
- "positions": {},
+ "through": "2026-12-22T14:30:00Z",
+ "cash": 77191.71818379522,
+ "positions": {
+  "AVGO": {
+   "shares": 7,
+   "cost": 385.1342918178013,
+   "market": "us",
+   "opened": "2026-12-22",
+   "reason": "AVGO連升後等回落至買入區385輕倉入,止蝕364.32,業績3月,PCE前注碼細",
+   "order": 92,
+   "setup": "回調",
+   "ctx": {
+    "market": "us",
+    "regime": "震盪",
+    "regime_score": 2,
+    "theme": "AI晶片",
+    "theme_verdict": "資金先行,新聞未熱",
+    "short_score": 88.0,
+    "long_score": 56.0,
+    "rsi": 69.0,
+    "ret5": 0.1484,
+    "ret20": 0.3133,
+    "above_ma50": true,
+    "above_ma200": true,
+    "earn_days": 72,
+    "stop_pct": -0.0537
+   },
+   "entry_at_open": true,
+   "risk": 20.81429181780129,
+   "stop": 364.32,
+   "target": 440.0
+  }
+ },
  "orders": {
   "1": {
    "status": "filled",
@@ -56,7 +86,7 @@
    "note": "美股型勢-55低過-50,依從試行教訓L2暫不開新倉,等企穩及聯儲局議息後再計"
   },
   "92": {
-   "status": "pending",
+   "status": "filled",
    "seen": 0,
    "note": ""
   }
@@ -191,6 +221,16 @@
    "fee_hkd": 16.06,
    "fx": 7.833,
    "why": "止蝕"
+  },
+  {
+   "date": "2026-12-22",
+   "ticker": "AVGO",
+   "side": "buy",
+   "shares": 7,
+   "price": 384.85,
+   "fee_hkd": 15.59,
+   "fx": 7.8337,
+   "why": "單號 92"
   }
  ],
  "trades": [
@@ -440,7 +480,7 @@
    "r": -1.02
   }
  ],
- "fees": 402.2880951023102,
+ "fees": 417.87715846061707,
  "history": {
   "2026-11-10": {
    "equity": 100049.19,
@@ -595,7 +635,7 @@
    "bench": 94417.7
   },
   "2026-12-23": {
-   "equity": 98519.6,
+   "equity": 98519.59,
    "bench": 94423.63
   }
  },
