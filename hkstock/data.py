@@ -32,10 +32,20 @@ class Prices:
     volume: pd.DataFrame
     observed: pd.DataFrame | None = None
 
+    def valid_bars(self) -> pd.DataFrame:
+        """Price/volume presence before imputation, for signal and outcome eligibility."""
+        return self.observed if self.observed is not None else self.observed_bars()
+
     def tradable(self) -> pd.Series:
         """Latest row has an observed, positive OHLC and traded volume for a stock."""
-        mask = self.observed if self.observed is not None else self.observed_bars()
-        return mask.iloc[-1]
+        return self.valid_bars().iloc[-1]
+
+    def completed_through(self, day, session: str) -> Prices:
+        """Remove the unfinished current session (and any future-dated feed rows)."""
+        dates = self.close.index.date
+        keep = dates <= day if session == "收市後" else dates < day
+        obs = self.valid_bars().loc[keep]
+        return Prices(*(getattr(self, name).loc[keep] for name in ("close", "high", "low", "volume")), obs)
 
     def observed_bars(self) -> pd.DataFrame:
         # Do this BEFORE forward-filling prices so absent/partial bars do not become eligible.
