@@ -467,6 +467,11 @@ function checkStale(d){
   if (show) el.textContent = `⚠ 分析數據已經 ${Math.round(age)} 分鐘冇更新(最後更新 ${d.updated.slice(11)} 香港時間),評分同買賣位可能過時;上面嘅即時報價仍然係最新。`;
 }
 
+function evaluationStatusText(market){
+  if (!Object.hasOwn(market || {}, "evaluation_asof")) return "評核程式已更新；現時仍顯示舊版回測及實戰數據，下一次自動更新先會用新版準則重新計分。";
+  return market.evaluation_asof ? `計分資料截至 ${market.evaluation_asof} 收市。歷史缺價排除會影響樣本數，唔代表策略改善；舊版本紀錄未固定完整股票池/時間。` : "未有已完成收市數據可供評核。";
+}
+
 function render(d){
   checkStale(d);
   const ixn = d.market.index_name;
@@ -521,7 +526,7 @@ function render(d){
     if (ai.call) chips.push(`未來5日${esc(d.market.index_name)}:<b>${esc(ai.call)}</b>${ai.confidence != null ? `(信心 ${ai.confidence}%)` : ""}`);
     if (ai.picks && ai.picks.length) chips.push(`最睇好:<b>${ai.picks.map(t => esc((d.stocks[t] || {}).name || t)).join("、")}</b>`);
     const cl = d.claude_live;
-    chips.push(cl && cl.n ? `Claude 實戰:方向啱 <b>${cl.call_hit}%</b>(${cl.n} 日),睇好股平均跑贏股票池 <b class="${cls(cl.pick_excess)}">${cl.pick_excess == null ? "–" : cl.pick_excess + "%"}</b>(${cl.pick_n ?? cl.n} 日可計分)`
+    chips.push(cl && cl.n ? `Claude 實戰:方向啱 <b>${cl.call_hit}%</b>(${cl.n} 日),睇好股平均跑贏股票池 <b class="${cls(cl.pick_excess)}">${cl.pick_excess == null ? "–" : cl.pick_excess + "%"}</b>( ${cl.pick_n == null ? "舊版記錄；候選可計分數未提供" : cl.pick_n + " 日可計分"})`
                           : `Claude 實戰紀錄:${(cl && cl.pending) || 0} 日待計分(5個交易日後開始)`);
     $("cpred").innerHTML = chips.map(c => `<div class="note" style="margin:0">${c}</div>`).join("");
   }
@@ -564,7 +569,7 @@ function render(d){
     row("型勢判斷", b.regime, b.regime ? `偏好/強勢後5日${esc(ixn)}平均 ${b.regime.bull_ret}%,偏淡/弱勢後 ${b.regime.bear_ret}%(全部平均 ${b.regime.all_ret}%)` : "");
   const lv = d.live, clv = d.claude_live || {};
   const coverage = x => `候選可計分 ${x.pick_n ?? x.n ?? 0} 日；缺價 ${x.missing_picks ?? 0}、冇候選 ${x.no_picks ?? 0}、遲發 ${x.late ?? 0}、未能配對 ${x.invalid ?? 0}、待期滿 ${x.pending ?? 0}、舊版本紀錄 ${x.legacy ?? 0}`;
-  $("evaluationstatus").textContent = d.market.evaluation_asof ? `計分資料截至 ${d.market.evaluation_asof} 收市。歷史缺價排除會影響樣本數，唔代表策略改善；舊版本紀錄未固定完整股票池/時間。` : "";
+  $("evaluationstatus").textContent = evaluationStatusText(d.market);
   $("live").innerHTML = (lv.n ? `<div class="sub">實戰紀錄(每日收市後記低,5日後計分):${lv.n} 日型勢已計分</div>
       <div class="note">短炒頭10隻平均跑贏股票池 <b class="${cls(lv.short_excess)}">${fpct(lv.short_excess)}</b>(勝率 ${fpct(lv.short_hit)})· 型勢方向啱 ${fpct(lv.regime_hit)}</div>`
     : `<div class="note">實戰紀錄暫未有已完成計分樣本。</div>`) +
