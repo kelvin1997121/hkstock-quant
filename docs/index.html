@@ -211,7 +211,8 @@ button.tbtn{background:var(--chip);color:var(--ink);border:1px solid var(--borde
 
   <div class="card">
     <h2>準唔準?回測及實戰紀錄</h2>
-    <div class="sub">合格標準喺第一次回測之前定好,之後唔會為咗靚數而改。股票池係現時嘅股票(有倖存者偏差,回測會偏好睇)。</div>
+    <div class="sub">合格標準喺第一次回測之前定好,之後唔會為咗靚數而改。只用已收市數據計分；冇有效成交回報嘅樣本唔會用舊價或其他股票代替。歷史股票池仍係現時嘅股票(有倖存者偏差,非獨立樣本外驗證)。</div>
+    <div class="sub" id="evaluationstatus"></div>
     <div class="scroll" style="margin-top:8px"><table id="bt"></table></div>
     <div id="live" style="margin-top:12px"></div>
     <div id="livecharts" style="margin-top:10px"></div>
@@ -520,7 +521,7 @@ function render(d){
     if (ai.call) chips.push(`未來5日${esc(d.market.index_name)}:<b>${esc(ai.call)}</b>${ai.confidence != null ? `(信心 ${ai.confidence}%)` : ""}`);
     if (ai.picks && ai.picks.length) chips.push(`最睇好:<b>${ai.picks.map(t => esc((d.stocks[t] || {}).name || t)).join("、")}</b>`);
     const cl = d.claude_live;
-    chips.push(cl && cl.n ? `Claude 實戰:方向啱 <b>${cl.call_hit}%</b>,睇好股平均跑贏股票池 <b class="${cls(cl.pick_excess)}">${cl.pick_excess}%</b>(${cl.n} 日)`
+    chips.push(cl && cl.n ? `Claude 實戰:方向啱 <b>${cl.call_hit}%</b>(${cl.n} 日),睇好股平均跑贏股票池 <b class="${cls(cl.pick_excess)}">${cl.pick_excess == null ? "–" : cl.pick_excess + "%"}</b>(${cl.pick_n ?? cl.n} 日可計分)`
                           : `Claude 實戰紀錄:${(cl && cl.pending) || 0} 日待計分(5個交易日後開始)`);
     $("cpred").innerHTML = chips.map(c => `<div class="note" style="margin:0">${c}</div>`).join("");
   }
@@ -554,16 +555,20 @@ function render(d){
         <td class="l"><span class="livepx" data-t="${esc(p.ticker)}" data-k="short"></span></td></tr>`; }).join("")).join("");
   $("news").innerHTML = d.news.slice(0,40).map(n => `<li><span class="sub">${esc(n.time)} ${esc(n.source)}</span> <a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a> ${n.themes.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</li>`).join("");
 
-  const b = d.backtest, row = (name, x, metric) => x ? `<tr><td>${name}</td><td>${x.start ? x.start+" 至 "+x.end : "近五年"}</td><td>${x.n}</td><td>${metric}</td><td>${x.t}</td><td class="${x.pass?"pass":"fail"}">${x.pass?"合格":"未證實有效"}</td><td class="l sub">${esc(x.rule)}</td></tr>` : "";
+  const fnum = v => v == null ? "–" : v, fpct = v => v == null ? "–" : v + "%";
+  const b = d.backtest, row = (name, x, metric) => x ? `<tr><td>${name}</td><td>${x.start ? x.start+" 至 "+x.end : x.n ? "近五年" : "–"}</td><td>${x.n}${x.missing_dates ? `<br><span class="sub">缺價排除 ${x.missing_dates} 日</span>` : ""}${x.undefined_dates ? `<br><span class="sub">無有效相關 ${x.undefined_dates} 日</span>` : ""}${x.missing_trades ? `<br><span class="sub">缺價排除 ${x.missing_trades} 單</span>` : ""}</td><td>${metric}</td><td>${fnum(x.t)}</td><td class="${x.pass?"pass":"fail"}">${x.pass?"合格":"未證實有效"}</td><td class="l sub">${esc(x.rule)}</td></tr>` : "";
   $("bt").innerHTML = `<tr><th>測試</th><th>期間</th><th>樣本</th><th>結果</th><th>t值</th><th>結論</th><th class="l">合格標準</th></tr>` +
-    row("短炒分數", b.short, b.short ? `頭10隻每5日跑贏平均 ${b.short.top_excess}%(扣成本 ${b.short.top_excess_net}%),勝率 ${b.short.hit}%` : "") +
+    row("短炒分數", b.short, b.short ? `頭10隻每5日跑贏平均 ${fpct(b.short.top_excess)}(扣成本 ${fpct(b.short.top_excess_net)}),勝率 ${fpct(b.short.hit)}` : "") +
     row("買賣位", b.plan, b.plan ? `先到目標1 ${b.plan.target_first}% · 先到止蝕 ${b.plan.stop_first}% · 10日都未到 ${b.plan.neither}% · 平均 ${b.plan.mean_r}R` : "") +
-    row("長揸分數", b.long, b.long ? `頭10隻每60日跑贏平均 ${b.long.top_excess}%,勝率 ${b.long.hit}%` : "") +
+    row("長揸分數", b.long, b.long ? `頭10隻每60日跑贏平均 ${fpct(b.long.top_excess)},勝率 ${fpct(b.long.hit)}` : "") +
     row("型勢判斷", b.regime, b.regime ? `偏好/強勢後5日${esc(ixn)}平均 ${b.regime.bull_ret}%,偏淡/弱勢後 ${b.regime.bear_ret}%(全部平均 ${b.regime.all_ret}%)` : "");
-  const lv = d.live;
-  $("live").innerHTML = lv.n ? `<div class="sub">實戰紀錄(每日收市後記低,5日後計分):${lv.n} 日已計分</div>
-      <div class="note">短炒頭10隻平均跑贏股票池 <b class="${cls(lv.short_excess)}">${lv.short_excess}%</b>(勝率 ${lv.short_hit}%)· 型勢方向啱 ${lv.regime_hit}%</div>`
-    : `<div class="note">實戰紀錄:已記低 ${lv.pending} 日嘅判斷,5個交易日後開始計分。呢個先係最真實嘅準確度。</div>`;
+  const lv = d.live, clv = d.claude_live || {};
+  const coverage = x => `候選可計分 ${x.pick_n ?? x.n ?? 0} 日；缺價 ${x.missing_picks ?? 0}、冇候選 ${x.no_picks ?? 0}、遲發 ${x.late ?? 0}、未能配對 ${x.invalid ?? 0}、待期滿 ${x.pending ?? 0}、舊版本紀錄 ${x.legacy ?? 0}`;
+  $("evaluationstatus").textContent = d.market.evaluation_asof ? `計分資料截至 ${d.market.evaluation_asof} 收市。歷史缺價排除會影響樣本數，唔代表策略改善；舊版本紀錄未固定完整股票池/時間。` : "";
+  $("live").innerHTML = (lv.n ? `<div class="sub">實戰紀錄(每日收市後記低,5日後計分):${lv.n} 日型勢已計分</div>
+      <div class="note">短炒頭10隻平均跑贏股票池 <b class="${cls(lv.short_excess)}">${fpct(lv.short_excess)}</b>(勝率 ${fpct(lv.short_hit)})· 型勢方向啱 ${fpct(lv.regime_hit)}</div>`
+    : `<div class="note">實戰紀錄暫未有已完成計分樣本。</div>`) +
+    (lv.pick_n != null ? `<div class="sub">系統：${coverage(lv)}<br>Claude：${coverage(clv)}</div>` : "");
   renderLiveCharts(d);
 }
 
@@ -594,8 +599,8 @@ function renderLiveCharts(d){
   const avg = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length) : null;
   let html = "";
   if (sys.length >= 3) {
-    const ex = sys.map(x => x.excess), hit = sys.filter(x => x.regime_ok).length / sys.length * 100;
-    html += `<div class="sub" style="margin-top:6px"><b>系統</b>:短炒頭10隻之後 5 日跑贏股票池(柱)· 大市方向啱唔啱(點)。平均 <b class="${cls(avg(ex) / 100)}">${avg(ex).toFixed(2)}%</b>,方向啱 ${hit.toFixed(0)}%(${sys.length} 日)</div><div id="chart_sys"></div>`;
+    const ex = sys.map(x => x.excess).filter(v => v != null), hit = sys.filter(x => x.regime_ok).length / sys.length * 100;
+    html += `<div class="sub" style="margin-top:6px"><b>系統</b>:短炒頭10隻之後 5 日跑贏股票池(柱)· 大市方向啱唔啱(點)。平均 <b class="${cls((avg(ex) ?? 0) / 100)}">${ex.length ? avg(ex).toFixed(2) + "%" : "–"}</b>,方向啱 ${hit.toFixed(0)}%(${sys.length} 日)</div><div id="chart_sys"></div>`;
   }
   if (cl.length >= 3) {
     const ex = cl.map(x => x.excess).filter(v => v != null), hit = cl.filter(x => x.ok).length / cl.length * 100;
@@ -606,7 +611,7 @@ function renderLiveCharts(d){
   }
   box.innerHTML = html;
   if (sys.length >= 3) recordBars($("chart_sys"), sys.map(x => [x.date, x.excess,
-    `<b>${x.date}</b><br>頭10隻跑贏股票池 ${x.excess > 0 ? "+" : ""}${x.excess}%<br>大市方向 ${x.regime_ok ? "啱" : "唔啱"}`, x.regime_ok]));
+    `<b>${x.date}</b><br>${x.excess == null ? "候選回報未能計分" : `頭10隻跑贏股票池 ${x.excess > 0 ? "+" : ""}${x.excess}%`}<br>大市方向 ${x.regime_ok ? "啱" : "唔啱"}`, x.regime_ok]));
   if (cl.length >= 3) recordBars($("chart_claude"), cl.map(x => [x.date, x.excess,
     `<b>${x.date}</b><br>判斷「${esc(x.call)}」,之後 5 日指數 ${x.index_ret > 0 ? "+" : ""}${x.index_ret}% → ${x.ok ? "啱" : "唔啱"}` +
     (x.excess == null ? "" : `<br>睇好股跑贏股票池 ${x.excess > 0 ? "+" : ""}${x.excess}%`), x.ok]));

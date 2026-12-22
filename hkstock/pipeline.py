@@ -224,8 +224,11 @@ def run(m: Market, use_news: bool = True, use_ai: bool = True, save: bool = True
         p["fund"] = fund.get(p["ticker"])
 
     print("  backtest")
-    bt = backtest.run(prices, short, long, rscore, m.index, m.cost, m.index_name)
-    bt["plan"] = levels.test_short_plan(prices, short, L)
+    evaluation = prices.completed_through(local_day, session)
+    completed_idx = evaluation.close.index
+    short_closed, long_closed = short.loc[completed_idx], long.loc[completed_idx]
+    bt = backtest.run(evaluation, short_closed, long_closed, rscore.loc[completed_idx], m.index, m.cost, m.index_name)
+    bt["plan"] = levels.test_short_plan(evaluation, short_closed, L)
 
     # every stock, for the holdings check on the page
     lsc = long.iloc[-1]
@@ -256,15 +259,18 @@ def run(m: Market, use_news: bool = True, use_ai: bool = True, save: bool = True
     # log only on the session that produced today's bar: on a holiday the latest bar is an older day,
     # and re-logging it with newer information would flatter the live record
     if can_record_signal(session, asof, today, save):
-        tracking.record(asof, reg, [p["ticker"] for p in short_picks], [p["ticker"] for p in long_picks], m.suffix)
-    live = tracking.evaluate(prices, cols, m.index, m.suffix)
-    claude_live = tracking.evaluate_claude(prices, cols, m.index, m.key)
+        tracking.record(asof, reg, [p["ticker"] for p in short_picks], [p["ticker"] for p in long_picks], m.suffix,
+                        universe=[t for t in cols if t not in excluded], logged_at=data.now_hkt().strftime("%Y-%m-%d %H:%M"))
+    live = tracking.evaluate(evaluation, cols, m.index, m.suffix, market=m.key)
+    claude_live = tracking.evaluate_claude(evaluation, cols, m.index, m.key)
 
     ix = prices.close[m.index].iloc[-250:]
     market = {
         "key": m.key, "name": m.name, "index_name": m.index_name,
         "holidays": market_days.upcoming(m.key, local_day),
         "early_closes": market_days.upcoming_early_closes(m.key, local_day),
+        "evaluation_universe": sorted(t for t in cols if t not in excluded),
+        "evaluation_asof": completed_idx[-1].strftime("%Y-%m-%d") if len(completed_idx) else None,
         "analysis_end_hm": {"regular": market_days.analysis_end_hm(m.key),
                             "early": market_days.analysis_end_hm(m.key, early=True)},
         "index": [[d.strftime("%Y-%m-%d"), round(float(v), 1)] for d, v in ix.items()],
