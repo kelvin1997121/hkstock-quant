@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -106,8 +107,17 @@ def fallback_text(reg: dict, themes: list[dict], short: list[dict], long: list[d
     return "\n".join(p)
 
 
+def can_record_signal(session: str, asof: str, today: str, save: bool) -> bool:
+    """Record only today's finished session, never an older bar or a no-save run."""
+    return session == "收市後" and asof == today and save
+
+
 def run(m: Market, use_news: bool = True, use_ai: bool = True, save: bool = True) -> dict:
     now = data.now_hkt()
+    # Use the same exchange-local date that determined the session, even if a slow run
+    # crosses midnight while loading prices/news.
+    local_day = now.astimezone(ZoneInfo(m.tz)).date()
+    today = local_day.isoformat()
     session = data.market_session(m, now)
     print(f"[{now:%Y-%m-%d %H:%M} HKT] {m.name} {session} - loading prices")
     prices, g = data.load(m)
@@ -155,7 +165,6 @@ def run(m: Market, use_news: bool = True, use_ai: bool = True, save: bool = True
 
     print("  news")
     items = news.fetch(m) if use_news else []
-    today = data.local_now(m).strftime("%Y-%m-%d")
     nstats = news.theme_stats(items, today, m, save=save) if use_news else {}
     tf = flows.theme_flows(f, prices, m)
     themes = theme_table(tf, nstats)
@@ -241,7 +250,7 @@ def run(m: Market, use_news: bool = True, use_ai: bool = True, save: bool = True
     upcoming = events.upcoming(cal, all_names, 7, data.local_now(m).date())
     # log only on the session that produced today's bar: on a holiday the latest bar is an older day,
     # and re-logging it with newer information would flatter the live record
-    if session == "收市後" and save and asof == today:
+    if can_record_signal(session, asof, today, save):
         tracking.record(asof, reg, [p["ticker"] for p in short_picks], [p["ticker"] for p in long_picks], m.suffix)
     live = tracking.evaluate(prices, cols, m.index, m.suffix)
     claude_live = tracking.evaluate_claude(prices, cols, m.index, m.key)
@@ -249,7 +258,10 @@ def run(m: Market, use_news: bool = True, use_ai: bool = True, save: bool = True
     ix = prices.close[m.index].iloc[-250:]
     market = {
         "key": m.key, "name": m.name, "index_name": m.index_name,
-        "holidays": market_days.upcoming(m.key, data.local_now(m).date()),
+        "holidays": market_days.upcoming(m.key, local_day),
+        "early_closes": market_days.upcoming_early_closes(m.key, local_day),
+        "analysis_end_hm": {"regular": market_days.analysis_end_hm(m.key),
+                            "early": market_days.analysis_end_hm(m.key, early=True)},
         "index": [[d.strftime("%Y-%m-%d"), round(float(v), 1)] for d, v in ix.items()],
         "index_ma50": [None if pd.isna(v) else round(float(v), 1)
                        for v in prices.close[m.index].rolling(50).mean().iloc[-250:]],
