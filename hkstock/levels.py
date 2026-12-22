@@ -99,14 +99,17 @@ def test_short_plan(prices, short_score: pd.DataFrame, L: dict, days: int = 10, 
     per-date average R and divided by sqrt(days / 5) for the overlapping holds.
     PASS if mean R > 0 with that t >= 2 (rule fixed 2026-11-09)."""
     c, hi, lo = prices.close, prices.high, prices.low
-    res = []
+    observed = prices.valid_bars()
+    res, missing, missing_dates = [], 0, 0
     dates = short_score.index[:-days][::5]
     pos = {d: k for k, d in enumerate(c.index)}
     for d in dates:
-        s = short_score.loc[d].dropna()
+        s = short_score.loc[d].where(observed.loc[d]).dropna()
         if len(s) < 20:
             continue
         k = pos[d]
+        day_results = []
+        day_missing = False
         for t in s.nlargest(top).index:
             e, st, tg = c[t].iloc[k], L["stop"][t].iloc[k], L["t1"][t].iloc[k]
             if not (np.isfinite(e) and np.isfinite(st) and np.isfinite(tg)) or e <= st or tg <= e:
@@ -114,23 +117,34 @@ def test_short_plan(prices, short_score: pd.DataFrame, L: dict, days: int = 10, 
             risk = e - st
             out = None
             for j in range(k + 1, k + days + 1):
+                if not observed[t].iloc[j]:
+                    missing += 1
+                    day_missing = True
+                    break  # no way to know if an exit was reached on a missing bar
                 if lo[t].iloc[j] <= st:
                     out = ("stop", -1.0)
                     break
                 if hi[t].iloc[j] >= tg:
                     out = ("target", (tg - e) / risk)
                     break
-            if out is None:
+            else:
                 out = ("open", (c[t].iloc[k + days] - e) / risk)
-            res.append((d, *out))
+            if out is not None:
+                day_results.append((d, *out))
+        if day_missing:
+            missing_dates += 1  # preserve the selected portfolio, not just the survivors
+        else:
+            res.extend(day_results)
     if len(res) < 50:
         return None
     rs = np.array([x[2] for x in res])
     kinds = [x[1] for x in res]
     per_date = pd.Series(rs, index=[x[0] for x in res]).groupby(level=0).mean()
-    t = per_date.mean() / (per_date.std(ddof=1) / np.sqrt(len(per_date))) / np.sqrt(days / 5)
-    return {"n": len(rs), "target_first": round(kinds.count("target") / len(rs) * 100, 1),
+    se = per_date.std(ddof=1) / np.sqrt(len(per_date))
+    t = per_date.mean() / se / np.sqrt(days / 5) if np.isfinite(se) and se > 0 else None
+    return {"n": len(rs), "missing_trades": missing, "missing_dates": missing_dates, "target_first": round(kinds.count("target") / len(rs) * 100, 1),
             "stop_first": round(kinds.count("stop") / len(rs) * 100, 1),
             "neither": round(kinds.count("open") / len(rs) * 100, 1),
-            "mean_r": round(float(rs.mean()), 3), "t": round(float(t), 2), "pass": bool(t >= 2 and rs.mean() > 0),
+            "mean_r": round(float(rs.mean()), 3), "t": round(float(t), 2) if t is not None else None,
+            "pass": bool(t is not None and t >= 2 and rs.mean() > 0),
             "rule": f"每5日買短炒頭{top}隻(收市價),{days}日內先到目標1定先到止蝕;平均R > 0 且 t ≥ 2 先算合格"}
