@@ -37,7 +37,7 @@ HOLIDAYS = {
     },
 }
 
-# half-day sessions (HK closes 12:00, US closes 13:00 local time)
+# Half-day continuous-trading close (HK 12:00, US 13:00 local); HK closing auction ends by 12:10.
 EARLY_CLOSE = {
     "hk": {"2026-02-16", "2026-12-24", "2026-12-31", "2027-02-05", "2027-12-24", "2027-12-31", "2028-01-25"},
     "us": {"2026-11-27", "2026-12-24", "2027-11-26", "2028-07-03", "2028-11-24"},
@@ -75,9 +75,29 @@ def is_early_close(market: str, day: date) -> bool:
     return day.isoformat() in EARLY_CLOSE[market]
 
 
-def upcoming(market: str, today: date, days: int = 60) -> list[str]:
+def close_hour(market: str, early: bool = False) -> int:
+    """Hour of the cash-market continuous close, in exchange-local time."""
+    return (12 if market == "hk" else 13) if early else 16
+
+
+def analysis_end_hm(market: str, early: bool = False) -> int:
+    """HHMM after which a delayed daily bar may be final; not the actual cash close."""
+    # HK's random closing auction can run until :10, then allow 15 minutes for Yahoo's delay.
+    # US cash-session close needs the existing 5-minute feed allowance.
+    return close_hour(market, early) * 100 + (25 if market == "hk" else 5)
+
+
+def _upcoming(market: str, today: date, days: int, early: bool) -> list[str]:
     end = today + timedelta(days=days)
-    known = set(HOLIDAYS[market])
-    for y in range(COVERED_UNTIL.year + 1, end.year + 1):
-        known |= _computed(market, y)[0]
+    known = set((EARLY_CLOSE if early else HOLIDAYS)[market])
+    for y in range(max(COVERED_UNTIL.year + 1, today.year), end.year + 1):
+        known |= _computed(market, y)[int(early)]
     return sorted(d for d in known if today.isoformat() <= d <= end.isoformat())
+
+
+def upcoming(market: str, today: date, days: int = 60) -> list[str]:
+    return _upcoming(market, today, days, early=False)
+
+
+def upcoming_early_closes(market: str, today: date, days: int = 60) -> list[str]:
+    return _upcoming(market, today, days, early=True)
