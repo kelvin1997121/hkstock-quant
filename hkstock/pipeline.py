@@ -165,7 +165,12 @@ def run(m: Market, use_news: bool = True, use_ai: bool = True, save: bool = True
     suspended = {t for t in cols if prices.volume[t].iloc[-10:].sum() == 0}
     if suspended:
         print(f"  suspended / no trades: {', '.join(sorted(suspended))}")
-    last = short.iloc[-1].drop(labels=list(suspended), errors="ignore").dropna()
+    fresh = prices.tradable()
+    stale = {t for t in prices.close.columns if not bool(fresh.get(t, False))}
+    if stale.intersection(cols):
+        print(f"  current bar missing/invalid: {', '.join(sorted(stale.intersection(cols)))}")
+    excluded = suspended | stale
+    last = short.iloc[-1].drop(labels=list(excluded), errors="ignore").dropna()
     final = last + 0.1 * pd.Series({t: heat.get(themes_of[t], 50) - 50 for t in last.index})
     close = prices.close.iloc[-1]
     atr = f["atr_pct"].iloc[-1]
@@ -203,7 +208,7 @@ def run(m: Market, use_news: bool = True, use_ai: bool = True, save: bool = True
         if len(members):
             sector_best.append({"theme": th, "heat": heat.get(th),
                                 "picks": [slim(pick(t, float(members[t]), "short")) for t in members.nlargest(2).index]})
-    lscore = long.iloc[-1].drop(labels=list(suspended), errors="ignore").dropna()
+    lscore = long.iloc[-1].drop(labels=list(excluded), errors="ignore").dropna()
     long_picks = [pick(t, float(lscore[t]), "long") for t in lscore.nlargest(10).index]
     fund = _fundamentals(list(dict.fromkeys(p["ticker"] for p in long_picks + short_picks + tech_picks)))
     for p in short_picks + long_picks + tech_picks:
@@ -221,12 +226,12 @@ def run(m: Market, use_news: bool = True, use_ai: bool = True, save: bool = True
         v = lambda k: f[k][t].iloc[-1]
         stocks[t] = {"name": names.get(t) or m.extras[t], "theme": themes_of.get(t, "ETF及加密"), "close": float(close[t]),
                      "ret1": v("ret1"), "ret5": v("ret5"), "ret20": v("ret20"), "rsi": v("rsi14"),
-                     "short_score": last.get(t), "long_score": lsc.get(t),
+                     "short_score": last.get(t), "long_score": None if t in stale else lsc.get(t),
                      "above_ma20": v("ma20") and close[t] > v("ma20"), "above_ma50": v("ma50") and close[t] > v("ma50"),
                      "above_ma200": None if pd.isna(v("ma200")) else bool(close[t] > v("ma200")),
                      "ma20": levels.tick_round(v("ma20"), m.key), "ma50": levels.tick_round(v("ma50"), m.key),
                      "ma200": levels.tick_round(v("ma200"), m.key), "drawdown": v("drawdown"),
-                     "plan": levels.plan_for(L, t, m.key), "suspended": t in suspended}
+                     "plan": levels.plan_for(L, t, m.key), "suspended": t in suspended, "stale": t in stale}
 
     cal = events.calendar(cols + held_extra, save=save)
     for t, st in stocks.items():
