@@ -212,3 +212,42 @@ def test_routine_status_spots_a_missed_run():
     assert ai_tools.routine_status(at("2026-11-15 12:00"), evening)["done"]
     monday = ai_tools.routine_status(at("2026-11-16 08:36"), evening)
     assert monday["slot"] == "2026-11-16 08:30" and not monday["done"]
+
+
+
+def test_mixed_currency_margin_collateral_not_converted_twice():
+    margin = {"qty": {"0700.HK": 100, "AAPL": 10}, "loan_usd": 1000, "maint": 0.4, "fx": 8.0}
+    stocks = {"0700.HK": {"close": 400}, "AAPL": {"close": 100}}
+    est = alerts.margin_estimate(margin, stocks)
+    assert est["value_hkd"] == pytest.approx(48000)  # 40000 HKD + 1000 USD * 8
+    assert est["equity_hkd"] == pytest.approx(40000)
+    assert est["liquidity_hkd"] == pytest.approx(20800)
+    assert est["call_drop"] == pytest.approx(20800 / 28800)
+
+
+@pytest.mark.parametrize("close", [None, 0, float("nan"), float("inf")])
+def test_margin_estimate_requires_valid_prices(close):
+    margin = {"qty": {"AAA": 10, "BBB": 10}, "loan_usd": 500, "maint": 0.5, "fx": 8.0}
+    assert alerts.margin_estimate(margin, {"AAA": {"close": 100}, "BBB": {"close": close}}) is None
+    assert alerts.margin_estimate(margin, {"AAA": {"close": 100}}) is None
+
+
+def test_margin_rejects_stale_or_unconfigured_collateral():
+    margin = {"tickers": ["AAA", "BBB"], "qty": {"AAA": 10}, "loan_usd": 500, "maint": 0.5, "fx": 8.0}
+    assert alerts.margin_estimate(margin, {"AAA": {"close": 100}}) is None
+    margin["qty"]["BBB"] = 10
+    assert alerts.margin_estimate(margin, {"AAA": {"close": 100}, "BBB": {"close": 100, "stale": True}}) is None
+
+
+def test_margin_full_requirement_and_negative_equity_do_not_crash():
+    margin = {"qty": {"AAA": 10}, "loan_usd": 1010, "maint": 1.0, "fx": 8.0}
+    est = alerts.margin_estimate(margin, {"AAA": {"close": 100}})
+    assert est["equity_hkd"] < 0 and est["call_drop"] == 0 and est["leverage"] is None
+    assert "門檻" in alerts.margin_summary(est)
+    assert "不適用" in alerts.margin_summary(est)
+
+
+def test_invalid_holdings_lines_do_not_crash_margin_config():
+    holds, margin = alerts.parse_holdings(",,,\nBAD 0 100\nBAD nan 100\nBAD 1 inf\nAAA 10 100\nMARGIN")
+    assert [h["ticker"] for h in holds] == ["AAA"]
+    assert margin is None
