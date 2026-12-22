@@ -106,7 +106,7 @@ def brief(market: str) -> str:
     b = d["backtest"]
     lines.append("\n## 回測:" + "; ".join(f"{k} t={v['t']} {'合格' if v['pass'] else '未證實'}"
                                          for k, v in b.items() if v))
-    lines.append(f"\n## 可用代號(picks 只可以用呢啲):{', '.join(sorted(d['stocks']))}")
+    lines.append(f"\n## 可用代號(picks 只可以用呢啲):{', '.join(sorted(t for t, stock in d['stocks'].items() if not stock.get('stale')))}")
     return "\n".join(lines)
 
 
@@ -116,9 +116,9 @@ def publish(market: str, call: str, confidence: int, picks: list[str], text: str
         raise SystemExit(f"--call 要係 {CALLS} 其中之一")
     if not 0 <= confidence <= 100:
         raise SystemExit("--confidence 要喺 0-100")
-    bad = [t for t in picks if t not in d["stocks"]]
+    bad = [t for t in picks if t not in d["stocks"] or d["stocks"][t].get("stale")]
     if bad:
-        raise SystemExit(f"呢啲代號唔喺數據入面:{bad}")
+        raise SystemExit(f"呢啲代號冇有效數據或過時:{bad}")
     if not text.strip():
         raise SystemExit("分析內容係空")
     n = len("".join(text.split()))
@@ -138,6 +138,8 @@ def publish(market: str, call: str, confidence: int, picks: list[str], text: str
     day = log.setdefault(market, {})
     if d["asof"] not in day:  # first call for this data date stands
         day[d["asof"]] = {"call": call, "confidence": confidence, "picks": picks, "logged": now}
+        if d.get("market", {}).get("evaluation_universe") is not None:
+            day[d["asof"]]["universe"] = d["market"]["evaluation_universe"]
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
     return ai[market]
