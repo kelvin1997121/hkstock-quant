@@ -156,7 +156,9 @@ def sessions(start: datetime, end: datetime) -> list[tuple[datetime, str, date]]
 
 def finished_at(m: str, d: date) -> datetime:
     """When a session's daily bar can be treated as final."""
-    return local_dt(m, d, 17, 0)
+    # Keep the existing one-hour safety buffer after continuous trading. On a half day
+    # it shifts earlier with the exchange close; missing bars are still retried by advance().
+    return local_dt(m, d, market_days.close_hour(m, market_days.is_early_close(m, d)) + 1, 0)
 
 
 def parse_t(s: str) -> datetime:
