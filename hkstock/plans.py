@@ -241,6 +241,15 @@ def score(log: dict, m: str, now: datetime, download=None) -> bool:
     if bars.get(paper.INDEX[m], done) is None:
         print(f"  plans {m}: no index bar for {done} yet")           # Yahoo not caught up; next run
         return False
+    from .data import ARCHIVED_BENCHMARK_CLOSES
+    for (index, missing_day) in ARCHIVED_BENCHMARK_CLOSES:
+        if index != paper.INDEX[m] or not start <= date.fromisoformat(missing_day) <= done:
+            continue
+        d = date.fromisoformat(missing_day)
+        relevant = [rec["t"] for day, rec in pend if day < missing_day]
+        if relevant and any(bars.get(t, d) is None for t in {index, *relevant}):
+            print(f"::warning::plans {m}: confirmed session {d} missing actual bars; defer scoring")
+            return False
     for day, rec in pend:
         out = simulate(rec, bars, m, date.fromisoformat(day), done)
         if out is not None:

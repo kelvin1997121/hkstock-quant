@@ -123,12 +123,18 @@ def run(m: Market, use_news: bool = True, use_ai: bool = True, save: bool = True
     prices, g = data.load(m)
     names, themes_of = m.names(), m.theme_of()
     cols = [c for c in prices.close.columns if c in names]
-    f = indicators.features(prices)
     asof = prices.close.index[-1].strftime("%Y-%m-%d")
 
     out_path = data.DOCS / m.out
     prev = json.loads(out_path.read_text(encoding="utf-8")) if out_path.exists() else None
-    problems = quality.check(prices, m.index, set(names), prev)
+    # A continuity failure must block the workflow's downstream paper/plan updates,
+    # not merely return the previous snapshot with a success exit status.
+    gaps = quality.continuity_problems(prices, m.index, prev, m.key)
+    if session == "收市後" and asof != today:
+        gaps.append(f"{m.key} completed session {today} missing: feed asof {asof}")
+    if gaps:
+        raise RuntimeError("; ".join(gaps))
+    problems = quality.check(prices, m.index, set(names), prev, market=m.key)
     if problems:
         # keep the last good page data; GitHub shows ::warning:: lines on the run summary
         print(f"::warning::{m.name} 數據檢查唔通過,今次唔更新:" + ";".join(problems))
@@ -136,6 +142,7 @@ def run(m: Market, use_news: bool = True, use_ai: bool = True, save: bool = True
             raise RuntimeError("data check failed and there is no earlier data to keep")
         return prev
 
+    f = indicators.features(prices)
     print("  regime + flows")
     sb = flows.southbound_history() if m.key == "hk" else pd.Series(dtype=float)
     x = regime.inputs(prices, f, g, sb, cols, m)
@@ -270,6 +277,7 @@ def run(m: Market, use_news: bool = True, use_ai: bool = True, save: bool = True
         "holidays": market_days.upcoming(m.key, local_day),
         "early_closes": market_days.upcoming_early_closes(m.key, local_day),
         "evaluation_universe": sorted(t for t in cols if t not in excluded),
+        "benchmark_recovery": prices.benchmark_recovery or {},
         "evaluation_asof": completed_idx[-1].strftime("%Y-%m-%d") if len(completed_idx) else None,
         "analysis_end_hm": {"regular": market_days.analysis_end_hm(m.key),
                             "early": market_days.analysis_end_hm(m.key, early=True)},

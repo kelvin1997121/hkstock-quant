@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import math
 
+from .data import expected_gaps
 
-def check(prices, index: str, names: set[str], prev: dict | None) -> list[str]:
+
+def check(prices, index: str, names: set[str], prev: dict | None, market: str | None = None) -> list[str]:
     problems = []
     c = prices.close
     if index not in c or c[index].dropna().empty:
@@ -26,6 +28,7 @@ def check(prices, index: str, names: set[str], prev: dict | None) -> list[str]:
     # Forward-filled prices are useful for holdings, not evidence that today's stock bar arrived.
     fresh = prices.tradable()
     have = sum(1 for t in c.columns if t in names and bool(fresh.get(t, False)))
+    problems.extend(continuity_problems(prices, index, prev, market))
     if prev:
         before = sum(1 for t in prev.get("stocks", {}) if t in names)
         if before and have < 0.8 * before:
@@ -35,4 +38,23 @@ def check(prices, index: str, names: set[str], prev: dict | None) -> list[str]:
             problems.append(f"數據日期 {asof} 舊過已發佈嘅 {prev['asof']}")
     elif have < 10:
         problems.append(f"有價股票得 {have} 隻")
+    return problems
+
+
+def continuity_problems(prices, index: str, prev: dict | None, market: str | None = None) -> list[str]:
+    c, problems = prices.close, []
+    if market:
+        gaps = expected_gaps(c.index[c[index].notna()], market)
+        if gaps:
+            problems.append('缺少指數交易日: ' + ', '.join(str(d.date()) for d in gaps[:10]))
+    if prev:
+        # A previously published actual trading day must not disappear inside the overlapping history.
+        present = set(c.index[c[index].notna()].strftime('%Y-%m-%d'))
+        first = c.index.min().strftime('%Y-%m-%d')
+        last_date = c.index.max().strftime('%Y-%m-%d')
+        lost = [d for d, *_ in prev.get('market', {}).get('index', []) if first <= d and d not in present]
+        if prev.get('asof') and prev['asof'] > last_date and prev['asof'] not in lost:
+            lost.append(prev['asof'])
+        if lost:
+            problems.append('已發佈指數交易日消失: ' + ', '.join(lost[:10]))
     return problems
