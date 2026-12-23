@@ -64,7 +64,7 @@ def _download(tickers: list[str], period: str, **window) -> pd.DataFrame:
     # a private tz cache avoids yfinance's "database is locked" when threads share one
     yf.set_tz_cache_location(tempfile.mkdtemp(prefix="yf_"))
     last = None
-    for attempt in range(3):
+    for attempt in range(1 if window else 3):
         try:
             df = yf.download(tickers, **(window or {'period': period}), auto_adjust=True, progress=False,
                              threads=True, group_by="column")
@@ -72,7 +72,8 @@ def _download(tickers: list[str], period: str, **window) -> pd.DataFrame:
                 return df
         except Exception as e:  # network hiccup: wait and retry
             last = e
-        time.sleep(3 * (attempt + 1))
+        if not window:
+            time.sleep(3 * (attempt + 1))
     raise RuntimeError(f"Yahoo download failed: {last}")
 
 
@@ -123,12 +124,11 @@ def recover_benchmark(prices: Prices, m: Market, period: str) -> dict:
     if len(days) > 5:
         raise RuntimeError(f"{m.key} benchmark history has {len(days)} missing sessions; refusing mass repair")
     equities = [t for t in m.names() if t in close]
+    minimum = max(1, int(len(m.names()) * .8 + .999999))
+    refetch_used = False
     for day in days:
         # If the provider omitted the entire date, retry the actual stock panel too.
         mask = prices.observed_bars()[equities]
-        older = mask.loc[mask.index < day]
-        baseline = int(older.iloc[-1].sum()) if len(older) else len(equities)
-        minimum = max(1, int(baseline * .8 + .999999))
         have = int(mask.loc[day].sum()) if day in mask.index else 0
         pinned = ARCHIVED_BENCHMARK_CLOSES.get((m.index, day.date().isoformat()))
         if pinned is not None and have >= minimum:
@@ -139,7 +139,12 @@ def recover_benchmark(prices: Prices, m: Market, period: str) -> dict:
             recovered[day.date().isoformat()] = {"close": value, "source": source,
                                                  "actual_equity_bars": have}
             continue
-        tickers = [m.index] if have >= minimum else list(close.columns)
+        if have < minimum:
+            raise RuntimeError(f'{m.key} missing session {day.date()}: genuine stock bars {have}/{minimum}; not fabricating history; await next normal bulk refresh')
+        if refetch_used:
+            raise RuntimeError(f'{m.key} multiple unresolved benchmark gaps; limited to one exact-date refetch per normal run')
+        refetch_used = True
+        tickers = [m.index]
         try:
             raw = _download(tickers, period, start=day.date().isoformat(),
                             end=(day + pd.Timedelta(days=1)).date().isoformat())
