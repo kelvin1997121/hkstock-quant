@@ -52,7 +52,9 @@ def continuity_problems(prices, index: str, prev: dict | None, market: str | Non
         present = set(c.index[c[index].notna()].strftime('%Y-%m-%d'))
         first = c.index.min().strftime('%Y-%m-%d')
         last_date = c.index.max().strftime('%Y-%m-%d')
-        lost = [d for d, *_ in prev.get('market', {}).get('index', []) if first <= d <= last_date and d not in present]
+        lost = [d for d, *_ in prev.get('market', {}).get('index', []) if first <= d and d not in present]
+        if prev.get('asof') and prev['asof'] > last_date and prev['asof'] not in lost:
+            lost.append(prev['asof'])
         if lost:
             problems.append('已發佈指數交易日消失: ' + ', '.join(lost[:10]))
     return problems
