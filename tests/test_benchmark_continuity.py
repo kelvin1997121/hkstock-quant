@@ -1,9 +1,14 @@
 import json
+from dataclasses import replace
 import pandas as pd
 import pytest
 from hkstock import data, pipeline, quality
 from hkstock.universe import HK, US
 from tests.test_core import synthetic_prices
+
+
+def small(m):
+    return replace(m,themes={'test':dict(list(m.names().items())[:12])})
 
 
 def panel(m):
@@ -31,7 +36,7 @@ def test_actual_loader_restores_pinned_hk_close_and_keeps_observed_equities(monk
     original = p.close.loc[day].copy()
     raw = as_download(p)
     monkeypatch.setattr(data,"_download",lambda *args,**kw:raw)
-    got,_ = data.load(HK)
+    got,_ = data.load(small(HK))
     assert got.close.at[day,HK.index] == pytest.approx(22230.6797)
     assert got.close[HK.index].pct_change().iloc[-1] == pytest.approx(.016320254,abs=1e-6)
     assert pd.isna(got.high.at[day,HK.index])  # no invented OHLC
@@ -47,7 +52,7 @@ def test_complete_missing_us_session_blocks_loader_and_publication(monkeypatch,t
     monkeypatch.setattr(data,"DOCS",tmp_path)
     doc=tmp_path/US.out;doc.write_text('{"previous":"valid"}')
     with pytest.raises(RuntimeError,match="not fabricating history"):
-        pipeline.run(US,use_news=False,use_ai=False)
+        pipeline.run(small(US),use_news=False,use_ai=False)
     assert doc.read_text()=='{"previous":"valid"}'
 
 
@@ -86,3 +91,31 @@ def test_plans_do_not_score_across_confirmed_missing_index_session():
     assert not plans.score(log,"hk",datetime(2026,12,23,12,tzinfo=timezone.utc),download=lambda *args:bars)
     assert "out" not in log["hk"]["2026-12-21"]["plans"][0]
     assert "hk" not in log.get("evaluated",{})
+
+def test_degraded_previous_session_cannot_lower_declared_universe_floor(monkeypatch):
+    p = panel(HK)
+    for day in ("2026-12-21","2026-12-22"):
+        for f in (p.close,p.high,p.low,p.volume):
+            f.loc[day,list(HK.names())[2:12]] = float("nan")
+    p.close.loc["2026-12-22",HK.index] = float("nan")
+    monkeypatch.setattr(data,"_download",lambda *a,**kw:pytest.fail("no whole-market retry"))
+    with pytest.raises(RuntimeError,match="2/10"):
+        data.recover_benchmark(p,small(HK),"5y")
+
+
+def test_previous_latest_missing_at_end_fails_continuity():
+    p=synthetic_prices(n_days=70)
+    day=p.close.index[-1].date().isoformat()
+    p=data.Prices(*(getattr(p,k).iloc[:-1] for k in ("close","high","low","volume")))
+    prev={"asof":day,"market":{"index":[[day,100]]}}
+    assert quality.continuity_problems(p,"^IDX",prev)
+
+
+def test_completed_current_session_missing_fails_workflow(monkeypatch,tmp_path):
+    from datetime import datetime,timezone
+    p=panel(HK); p=data.Prices(*(getattr(p,k).iloc[:-1] for k in ("close","high","low","volume")))
+    monkeypatch.setattr(data,"now_hkt",lambda:datetime(2026,12,23,10,tzinfo=timezone.utc))
+    monkeypatch.setattr(data,"load",lambda *a:(p,pd.DataFrame()))
+    monkeypatch.setattr(data,"DOCS",tmp_path)
+    with pytest.raises(RuntimeError,match="completed session 2026-12-23 missing"):
+        pipeline.run(small(HK),use_news=False,use_ai=False)
