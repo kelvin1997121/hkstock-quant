@@ -130,6 +130,8 @@ def run(m: Market, use_news: bool = True, use_ai: bool = True, save: bool = True
     # A continuity failure must block the workflow's downstream paper/plan updates,
     # not merely return the previous snapshot with a success exit status.
     gaps = quality.continuity_problems(prices, m.index, prev, m.key)
+    if session == "收市後" and asof != today:
+        gaps.append(f"{m.key} completed session {today} missing: feed asof {asof}")
     if gaps:
         raise RuntimeError("; ".join(gaps))
     problems = quality.check(prices, m.index, set(names), prev, market=m.key)
