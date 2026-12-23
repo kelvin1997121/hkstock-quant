@@ -512,6 +512,15 @@ def advance(state: dict, entries: list[dict], bars: Bars, now: datetime) -> tupl
     entries = sorted((e for e in entries if parse_t(e["t"]) >= parse_t(state["start"])), key=lambda e: e["t"])
     final = copy.deepcopy(state)
     todo = sessions(parse_t(final["through"]), now)
+    from .data import ARCHIVED_BENCHMARK_CLOSES
+    # Known trading dates cannot be reclassified as closures after the feed loses
+    # them. Stop before any provisional/final fills using a compressed history.
+    for open_t, m, d in todo:
+        if finished_at(m, d) <= now and (INDEX[m], d.isoformat()) in ARCHIVED_BENCHMARK_CLOSES:
+            required = set(_needed(final, m, entries, open_t)) | {INDEX[m]}
+            if any(bars.get(t, d) is None for t in required):
+                raise RuntimeError(f"{m} confirmed trading session {d} has missing paper bars; preserving state")
+
     i = 0
     while i < len(todo):
         s = todo[i]
