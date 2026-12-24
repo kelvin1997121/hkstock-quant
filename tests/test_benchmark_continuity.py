@@ -119,3 +119,103 @@ def test_completed_current_session_missing_fails_workflow(monkeypatch,tmp_path):
     monkeypatch.setattr(data,"DOCS",tmp_path)
     with pytest.raises(RuntimeError,match="completed session 2026-12-23 missing"):
         pipeline.run(small(HK),use_news=False,use_ai=False)
+
+
+def full_panel(m):
+    tick = tuple(m.names()) + (m.index,)
+    dates = pd.bdate_range(end="2026-12-23", periods=85)
+    dates = [d for d in dates if not data.market_days.is_holiday(m.key, d.date())]
+    import numpy as np
+    close = pd.DataFrame(np.tile(np.arange(len(dates), dtype=float)[:, None] + 100,
+                                 (1, len(tick))), index=dates, columns=tick)
+    return data.Prices(close, close + 1, close - 1,
+                       pd.DataFrame(1000., index=dates, columns=tick))
+
+
+@pytest.mark.parametrize("m", [HK, US], ids=["hk", "us"])
+def test_interior_equity_panel_missing_despite_valid_benchmark(monkeypatch, m):
+    p = full_panel(m)
+    day = pd.Timestamp("2026-12-22")
+    for f in (p.close, p.high, p.low, p.volume):
+        f.loc[day, list(m.names())] = float("nan")
+    raw = as_download(p)
+    monkeypatch.setattr(data, "_download", lambda *a, **kw: raw)
+    with pytest.raises(RuntimeError, match="interior equity session 2026-12-22"):
+        data.load(m)
+
+
+def test_interior_partial_panel_rejected_despite_valid_benchmark(monkeypatch):
+    p = full_panel(HK)
+    day = pd.Timestamp("2026-12-22")
+    for f in (p.close, p.high, p.low, p.volume):
+        f.loc[day, list(HK.names())[29:]] = float("nan")
+    monkeypatch.setattr(data, "_download", lambda *a, **kw: as_download(p))
+    with pytest.raises(RuntimeError, match="29/64"):
+        data.load(HK)
+
+
+def test_normal_individual_suspension_and_listing_edges_allowed(monkeypatch):
+    p = full_panel(HK)
+    names = list(HK.names())
+    day = pd.Timestamp("2026-12-22")
+    for f in (p.close, p.high, p.low, p.volume):
+        f.loc[day, names[0]] = float("nan")  # isolated suspension
+        f.loc[f.index[:8], names[1]] = float("nan")  # listing later
+        f.loc[f.index[-8:], names[2]] = float("nan")  # no recent bars
+        f.loc[f.index[10:25], names[3]] = float("nan")  # extended suspension
+    monkeypatch.setattr(data, "_download", lambda *a, **kw: as_download(p))
+    got, _ = data.load(HK)
+    assert not got.valid_bars().at[day, names[0]]
+    assert got.valid_bars().at[day, names[4]]
+
+
+def test_interior_equity_gate_does_not_expand_to_unmaintained_calendar(monkeypatch):
+    p = full_panel(HK)
+    for f in (p.close, p.high, p.low, p.volume):
+        f.index = f.index - pd.DateOffset(years=2)
+    day = p.close.index[-2]
+    for f in (p.close, p.high, p.low, p.volume):
+        f.loc[day, list(HK.names())] = float("nan")
+    monkeypatch.setattr(data, "_download", lambda *a, **kw: as_download(p))
+    got, _ = data.load(HK)
+    assert not got.valid_bars().loc[day, list(HK.names())].any()
+
+
+def test_interior_equity_gap_blocks_pipeline_without_overwriting_publication(monkeypatch, tmp_path):
+    p = full_panel(HK)
+    for f in (p.close, p.high, p.low, p.volume):
+        f.loc["2026-12-22", list(HK.names())] = float("nan")
+    monkeypatch.setattr(data, "_download", lambda *a, **kw: as_download(p))
+    monkeypatch.setattr(data, "DOCS", tmp_path)
+    doc = tmp_path / HK.out
+    doc.write_text('{"previous":"valid"}')
+    with pytest.raises(RuntimeError, match="interior equity session 2026-12-22"):
+        pipeline.run(HK, use_news=False, use_ai=False)
+    assert doc.read_text() == '{"previous":"valid"}'
+
+
+def test_interior_gate_does_not_infer_missing_panel_from_insufficient_cohort(monkeypatch):
+    p = full_panel(HK)
+    names = list(HK.names())[:20]  # less than half of declared 80
+    cols = names + [HK.index]
+    p = data.Prices(*(getattr(p, k)[cols].copy() for k in ("close", "high", "low", "volume")))
+    day = pd.Timestamp("2026-12-22")
+    for f in (p.close, p.high, p.low, p.volume):
+        f.loc[day, names] = float("nan")
+    monkeypatch.setattr(data, "_download", lambda *a, **kw: as_download(p))
+    got, _ = data.load(HK)
+    assert not got.valid_bars().loc[day, names].any()
+
+
+def test_interior_gate_accepts_80pct_and_ignores_unfinished_latest_row(monkeypatch):
+    p = full_panel(HK)
+    names = list(HK.names())
+    day = pd.Timestamp("2026-12-21")  # following session full; denominator is all 80
+    for f in (p.close, p.high, p.low, p.volume):
+        f.loc[day, names[64:]] = float("nan")
+        f.loc[p.close.index[-1], names[20:]] = float("nan")
+    monkeypatch.setattr(data, "_download", lambda *a, **kw: as_download(p))
+    got, _ = data.load(HK)
+    assert int(got.valid_bars().loc[day, names].sum()) == 64
+    # Latest row deliberately not in the interior gate; current quality gate handles it.
+    assert int(got.valid_bars().iloc[-1][names].sum()) == 20

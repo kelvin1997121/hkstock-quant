@@ -185,6 +185,35 @@ def recover_benchmark(prices: Prices, m: Market, period: str) -> dict:
     return recovered
 
 
+def validate_interior_equity_sessions(prices: Prices, m: Market) -> None:
+    """Reject broad missing equity panels even where the benchmark is intact.
+
+    Only check maintained-calendar interior sessions with meaningful local
+    coverage. A ticker is expected only if it has genuine bars on BOTH sides
+    within 20 benchmark sessions; this avoids pre-listing, delisted and long
+    suspended constituents. A few individual missing stocks are tolerated.
+    """
+    equities = [t for t in m.names() if t in prices.close]
+    if not equities:
+        return
+    observed = prices.observed_bars()[equities]
+    previous = observed.shift(1).rolling(20, min_periods=1).max().fillna(0).astype(bool)
+    following = observed.iloc[::-1].shift(1).rolling(20, min_periods=1).max().fillna(0).astype(bool).iloc[::-1]
+    expected = previous & following
+    cohort = expected.sum(axis=1)
+    have = (expected & observed).sum(axis=1)
+    meaningful = max(10, (len(m.names()) + 1) // 2)
+    minimum = (4 * cohort + 4) // 5  # ceil(80% of locally observed constituents)
+    for day in cohort.index[(cohort >= meaningful) & (have < minimum)]:
+        if (pd.Timestamp("2026-01-01") <= day.normalize()
+                and day.date() <= market_days.COVERED_UNTIL
+                and not market_days.is_holiday(m.key, day.date())):
+            raise RuntimeError(
+                f"{m.key} interior equity session {day.date()}: genuine stock bars "
+                f"{have.at[day]}/{minimum.at[day]} required of {cohort.at[day]} locally observed; "
+                "not fabricating history; await next normal bulk refresh")
+
+
 def load(m: Market, period: str = "5y") -> tuple[Prices, pd.DataFrame]:
     """Returns (stock + benchmark prices, context closes)."""
     tickers = list(m.names()) + list(m.extras) + list(m.flow_etfs) + list(m.benchmarks)
@@ -193,6 +222,7 @@ def load(m: Market, period: str = "5y") -> tuple[Prices, pd.DataFrame]:
     # Drop non-trading days only after resolving known historical benchmark gaps.
     rows = prices.close[m.index].gt(0) & prices.close[m.index].lt(float('inf'))
     prices = Prices(*(getattr(prices, f)[rows] for f in ("close", "high", "low", "volume")))
+    validate_interior_equity_sessions(prices, m)
     # a stock with no bar on a trading day (suspended, or Yahoo late with today's bar) keeps its last
     # price for up to 5 days instead of dropping out with no price; volume for those days is 0
     observed = prices.observed_bars()
