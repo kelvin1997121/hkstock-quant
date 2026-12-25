@@ -1,0 +1,19 @@
+{
+ "through": "2026-12-24T14:30:00Z",
+ "cash": 34000.0,
+ "fees": 0.0,
+ "halted": null,
+ "system": {
+  "COST": 0,
+  "0003.HK": 0,
+  "1398.HK": 0,
+  "1113.HK": 0,
+  "1929.HK": 0,
+  "GOOGL": 0,
+  "AVGO": 7
+ },
+ "positions": {},
+ "trades": [],
+ "skipped": [],
+ "history": {}
+}
