@@ -240,6 +240,20 @@ button.tbtn{background:var(--chip);color:var(--ink);border:1px solid var(--borde
       <div id="pchart"></div>
       <div class="note" id="pverdict" hidden></div>
     </div>
+    <div class="card" id="potcard" hidden>
+      <h2>小倉 <span class="badge">虛擬,唔係真錢</span></h2>
+      <div class="sub">跟住上面模擬倉嘅新買賣做細一份,睇下係咪好過將同樣嘅錢全部買 VOO。<span id="potupd"></span></div>
+      <div class="hsum" id="potsum"></div>
+      <div class="note" id="potnote"></div>
+      <div id="potline" style="margin-top:10px" hidden>
+        <div class="legend"><span><i style="background:var(--s1)"></i>小倉</span><span><i style="background:var(--s2)"></i>同日全部買 VOO(連股息)</span></div>
+        <div id="potchart"></div>
+      </div>
+      <div class="scroll" style="margin-top:8px"><table id="potpos"></table></div>
+      <div class="scroll" style="margin-top:8px"><table id="pottr"></table></div>
+      <details style="margin-top:8px" id="potskipbox" hidden><summary class="sub" id="potskipn"></summary><div class="sub" id="potskip"></div></details>
+      <details style="margin-top:8px"><summary class="sub">小倉規則</summary><div class="sub" id="potrules"></div></details>
+    </div>
     <div class="card">
       <h2>Claude 策略筆記 <span class="badge" id="pplant"></span></h2>
       <div class="stale" id="pstale" role="status" hidden></div>
@@ -772,6 +786,42 @@ function renderPaper(){
   $("prules").textContent = p.rules + ` 成本已包括買入費用;美股按 1 美元 = ${p.fx} 港元計。即時價只影響呢頁顯示,成交以分析更新時嘅 Yahoo 價為準。`;
 }
 
+// the small virtual pot that copies this account's new trades, against buying VOO (hkstock/paper_pot.py)
+function renderPot(){
+  const p = DATA.pot; if (!p) return;
+  const n = p.trades.length, h = p.history, diff = Math.round(p.equity - p.voo) || 0;
+  const hours = s => new Date(s.replace(" ", "T") + ":00+08:00") / 36e5;
+  $("potcard").hidden = false;
+  $("potupd").textContent = `數據更新 ${p.updated} HKT。`;
+  $("potsum").innerHTML = `<div>小倉資產(港元)<b>${num(p.equity, 0)}</b></div>
+    <div>小倉回報<b class="${cls(p.ret)}">${pct(p.ret, 2)}</b></div>
+    <div>同日買 VOO<b class="${cls(p.voo_ret)}">${pct(p.voo_ret, 2)}</b></div>
+    <div>同 VOO 相差(港元)<b class="${cls(diff)}">${diff > 0 ? "+" : ""}${num(diff, 0)}</b></div>
+    <div>現金<b>${num(p.cash, 0)}</b></div>
+    <div>已平倉<b>${n} / ${p.min_trades} 單${n ? ` · 賺 ${p.trades.filter(t => t.pnl_hkd > 0).length} 單` : ""}</b></div>
+    <div>累計費用<b>${num(p.fees, 0)}</b></div>`;
+  $("potnote").innerHTML = [
+    DATA.paper && hours(DATA.paper.updated) - hours(p.updated) > 6 ? `<b class="wrn">⚠ 小倉數據停咗喺 ${esc(p.updated)},未跟到最新。</b>` : "",
+    p.halted ? `<b class="neg">已經停手:</b>${esc(p.halted)} 累計蝕到 ${num(p.halt_loss, 0)} 港元,唔再開新倉,手上嘅照跟模擬倉沽。`
+      : !h.length ? `<b>${esc(p.start)} 開市先開始計。</b>模擬倉之前已經持有嘅唔跟。`
+      : !n && !p.positions.length ? "已經開始,等緊模擬倉下一張新買單成交。" : "",
+    n >= p.min_trades ? `已經夠 ${p.min_trades} 單平倉,可以落結論。`
+      : `滿 ${p.min_trades} 單平倉先落結論,之前嘅賺蝕好大部分係運氣。` + (p.updated < p.first_look ? `${esc(p.first_look)} 睇第一次成績。` : ""),
+  ].filter(Boolean).join("<br>");
+  $("potline").hidden = h.length < 2;
+  if (h.length >= 2) lineChart($("potchart"), h.map(x => x[0]), h.map(x => x[1]), h.map(x => x[2]), "小倉", "同日買 VOO", d => d.slice(5));
+  $("potpos").innerHTML = p.positions.length ? `<tr><th>持倉</th><th>盈虧(港元)</th><th>股數</th><th>買入 → 現價</th><th>止蝕 / 目標</th><th>開倉</th></tr>` +
+    p.positions.map(x => `<tr><td>${esc(x.name)} <span class="sub">${esc(x.ticker)}</span></td><td class="${cls(x.pnl_pct)}">${num(x.pnl_hkd, 0)}(${pct(x.pnl_pct)})</td>
+      <td>${num(x.shares, 0)}</td><td>${px(x.entry)} → ${px(x.last)}</td><td>${px(x.stop)} / ${px(x.target)}</td><td>${esc(x.opened)}</td></tr>`).join("") : "";
+  $("pottr").innerHTML = n ? `<tr><th>已平倉</th><th>盈虧(港元)</th><th>股數</th><th>買入 → 賣出</th><th>開倉 → 平倉</th><th>點樣平倉</th></tr>` +
+    p.trades.map(t => `<tr><td>${esc(t.name)} <span class="sub">${esc(t.ticker)}</span></td><td class="${cls(t.pnl_pct)}">${num(t.pnl_hkd, 0)}(${pct(t.pnl_pct)})</td>
+      <td>${num(t.shares, 0)}</td><td>${px(t.entry)} → ${px(t.exit)}</td><td>${esc(t.opened)} → ${esc(t.closed)}</td><td>${esc(t.why)}</td></tr>`).join("") : "";
+  $("potskipbox").hidden = !p.skipped.length;
+  $("potskipn").textContent = `跟唔到嘅買單(${p.skipped.length})`;
+  $("potskip").innerHTML = p.skipped.map(x => `<div>${esc(x.date)} ${esc(x.name)} ${esc(x.ticker)}:${esc(x.why)}</div>`).join("");
+  $("potrules").textContent = p.rules;
+}
+
 // numbers the system worked out itself, shown beside Claude's own wording
 const ap = (v, d = 1) => v == null ? "–" : (Math.abs(v) * 100).toFixed(d) + "%";
 // reward against risk once fees are paid: below 1, more than half the trades must win just to break even
@@ -926,7 +976,7 @@ function show(v){
   $("mainview").hidden = v === "hold" || v === "paper"; $("holdview").hidden = v !== "hold"; $("paperview").hidden = v !== "paper";
   if (v !== "hk" && v !== "us") $("stale").hidden = true;
   if (v === "hold") { $("upd").textContent = "持倉分析(用港股同美股最新數據)"; renderHoldings(); }
-  else if (v === "paper") { renderPaper(); applyLive(); }
+  else if (v === "paper") { renderPaper(); renderPot(); applyLive(); }
   else if (DATA[v]) { render(DATA[v]); applyLive(); }
   else $("upd").textContent = "載入中…";
 }
@@ -938,6 +988,7 @@ const load = (k, f) => fetch(f + "?t=" + Date.now()).then(r => r.json()).then(d 
   .catch(e => { if (view === k) $("upd").textContent = "載入數據失敗:" + e; });
 load("hk", "data.json"); load("us", "us.json"); load("ai", "ai.json"); load("paper", "paper.json");
 fetch("maintenance.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(renderMaint).catch(() => {});
+fetch("paper_pot.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(d => { if (d) { DATA.pot = d; if (view === "paper") renderPot(); } }).catch(() => {});
 fetch("plans.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(d => { if (d) { DATA.plans = d; if (view === "paper") renderPlans(); } }).catch(() => {});
 try { $("pv").value = localStorage.getItem("pv") || ""; $("rp").value = localStorage.getItem("rp") || ""; } catch(e){}
 ["pv", "rp"].forEach(id => $(id).oninput = () => { try { localStorage.setItem(id, $(id).value); } catch(e){} if (DATA[view]) render(DATA[view]); });

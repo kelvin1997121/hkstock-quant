@@ -766,6 +766,7 @@ def refresh_lots(force: bool = False) -> dict:
 
 
 def update(now: datetime | None = None) -> dict:
+    from . import paper_pot      # built on this module, so it cannot be imported at the top
     now = now or datetime.now(UTC)
     try:
         refresh_lots()
@@ -774,7 +775,7 @@ def update(now: datetime | None = None) -> dict:
     state = read_json(STATE, None) or new_state(now)
     entries = read_json(ORDERS, {"entries": []})["entries"]
     tickers = ({e["ticker"] for e in entries if e.get("ticker")} | set(state["positions"]) | set(INDEX.values())
-               | set(BENCH_ETF.values()) | {"HKD=X"})
+               | set(BENCH_ETF.values()) | {"HKD=X", paper_pot.BENCH})
     bars = download(sorted(tickers), parse_t(state["start"]).date() - timedelta(days=10))
     final, live = advance(state, entries, bars, now)
     # next ex-dividend dates: one Yahoo request per holding, so once a day (or when the holdings change)
@@ -791,6 +792,10 @@ def update(now: datetime | None = None) -> dict:
     final, view = build_view(final, live, entries, bars, now, outlook)
     write_json(STATE, final)
     write_json(VIEW, view, compact=True)
+    try:
+        paper_pot.update(final, live, bars, now)
+    except Exception as e:       # the pot only copies this account, so it must not hold it up
+        print(f"::warning::small pot not updated: {e!r}")
     return view
 
 

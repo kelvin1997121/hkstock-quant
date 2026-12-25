@@ -228,7 +228,8 @@ def check(now: datetime | None = None, root: Path = ROOT, run_tests: bool = True
     problems, notes, facts = [], [], {}
 
     # data freshness (the update runs on weekdays only, so allow a weekend)
-    for name, limit in (("data.json", 72), ("us.json", 72), ("paper.json", 72), ("plans.json", 96), ("ai.json", 72)):
+    for name, limit in (("data.json", 72), ("us.json", 72), ("paper.json", 72), ("paper_pot.json", 72),
+                        ("plans.json", 96), ("ai.json", 72)):
         d = _json(root / "docs" / name, {})
         age = _age_hours(d.get("updated") or (d.get("hk") or {}).get("updated"), now)
         facts[f"age_{name}"] = age
