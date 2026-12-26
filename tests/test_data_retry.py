@@ -113,12 +113,16 @@ class Tests(unittest.TestCase):
         self.bulk=frame(eq[:64]+[bm]);pd.testing.assert_frame_equal(self.retry(),self.bulk);self.assertno()
     def test_coverage_63(self):
         self.bulk=frame(eq[:63]+[bm])
-        with self.assertRaisesRegex(RuntimeError,"below 64"):self.retry()
-        self.assertno()
+        pd.testing.assert_frame_equal(self.retry(),self.bulk);self.assertno()
+        self.assertIn("63/80 below 64",self.log.getvalue())
     def test_broad_outage_load(self):
         self.bulk=frame(eq[:16]+[bm])
-        with self.assertRaisesRegex(RuntimeError,"16/80 below 64"):m.load(M())
-        self.assertEqual(len(self.calls),1)
+        prices,g=m.load(M())
+        self.assertEqual(list(prices.close.columns),eq[:16]+[bm])
+        self.assertTrue(prices.valid_bars().all().all())
+        self.assertEqual(len(self.calls),2)  # bulk and context only, no serial retry
+        self.assertEqual(self.calls[-1][0],["^VIX"])
+        self.assertIn("16/80 below 64",self.log.getvalue())
     def test_all_present(self):
         self.bulk=frame(eq+[bm]);pd.testing.assert_frame_equal(self.retry(),self.bulk);self.assertno()
     def test_missing_benchmark(self):
