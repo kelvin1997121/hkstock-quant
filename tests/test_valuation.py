@@ -64,7 +64,6 @@ def test_forecasts_in_another_currency_are_converted():
     ({"eps1": None}, "none"), ({"eps_ccy": None}, "none"), ({"price": None}, "none"), ({"year_end": None}, "none"),
     ({"eps0": -1.0, "eps1": -0.5}, "loss"),
     ({"eps0": 160.0, "eps1": 160.0}, "odd"),            # a P/E below 1: wrong currency or share ratio
-    ({"eps0": -20.0, "eps1": 37.0, "pe_past": None}, "odd"),      # Strategy: bitcoin gains counted as profit
     ({"eps0": 0.9, "eps1": 0.9}, "odd"),                # forward P/E 111 against 25 on past profit
 ])
 def test_says_why_growth_cannot_be_worked_out(change, why):
@@ -113,12 +112,12 @@ def test_page_gets_everything_it_needs(view):
 
 class Ticker:
     """What yfinance hands back, with the forecasts dated the way Yahoo dates them."""
-    def __init__(self, end="2027-01-31", usual=(9.66, 16.61), plain=(9.70, 16.70), **info):
+    def __init__(self, end="2027-01-31", usual=(9.66, 16.61), plain=(9.70, 16.70), gaap=(), **info):
         self.info = {"currentPrice": 141.83, "currency": "USD", "trailingPE": 24.0, "targetMeanPrice": 239.11,
                      "numberOfAnalystOpinions": 57, "nextFiscalYearEnd": 1769817600} | info      # 2026-01-31, a year behind
         table = lambda e: pd.DataFrame({"avg": [2.4, 2.9, *e], "numberOfAnalysts": [40, 38, 50, 52], "currency": "USD"},
                                        index=["0q", "+1q", "0y", "+1y"]) if e else pd.DataFrame()
-        self.get_earnings_estimate = lambda methodology=None: table(plain if methodology == "normalized" else usual)
+        self.get_earnings_estimate = lambda methodology=None: table({"normalized": plain, "gaap": gaap, None: usual}[methodology])
         if end:
             trend = {"trend": [{"period": "0q", "endDate": "2026-10-31"}, {"period": "0y", "endDate": end}]}
             self._analysis = type("A", (), {"_fetch_earnings_trend": staticmethod(lambda basis: trend)})
@@ -139,11 +138,20 @@ def test_reads_yahoos_answer(monkeypatch):
     assert fetched(monkeypatch, end=None)["year_end"] == "2026-01-31"       # falls back when yfinance changes inside
 
 
-def test_both_years_come_from_the_same_basis(monkeypatch):
-    r = fetched(monkeypatch, usual=(4.27, 2.16), plain=(4.27, 4.90))        # Palo Alto on 2026-12-26
-    assert (r["eps0"], r["eps1"], r["basis"]) == (4.27, 4.90, "normalized")
-    r = fetched(monkeypatch, usual=(1.2, 1.3), plain=(1.1, float("nan")))   # half a table is not used
-    assert (r["eps0"], r["eps1"], r["basis"]) == (1.2, 1.3, None)
+@pytest.mark.parametrize("plain, gaap, got", [
+    ((4.27, 4.90), (1.90, 2.16), (4.27, 4.90, "normalized")),
+    ((4.27, float("nan")), (1.90, 2.16), (1.90, 2.16, "gaap")),       # half a table is not used
+    ((), (float("nan"), 2.16), (4.27, 2.16, None)),
+])
+def test_both_years_come_from_the_same_basis(monkeypatch, plain, gaap, got):
+    r = fetched(monkeypatch, usual=(4.27, 2.16), plain=plain, gaap=gaap)     # usual: Palo Alto on 2026-12-26
+    assert (r["eps0"], r["eps1"], r["basis"]) == got
+
+
+def test_bitcoin_gains_are_not_valued_as_profit(view, monkeypatch):
+    monkeypatch.setattr(v, "BATCH", 200)
+    v.update(NOW, lambda t: raw(), lambda c: FX)
+    assert {t for t, r in stocks(view).items() if "why" in r} == {"MSTR"} and stocks(view)["MSTR"]["why"] == "paper"
 
 
 def test_reads_an_empty_answer(monkeypatch):

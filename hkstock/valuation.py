@@ -38,9 +38,11 @@ PAYOUT = {"hk": 0.40, "us": 0.60}
 MARKET_PE = 16.4
 LEVELS = [[3, "平"], [9, "合理"], [16, "貴"], [None, "極貴"]]      # growth asked for, % a year, up to
 BATCH, THREADS = 60, 4
-VERSION = 2               # raise it when what is stored per stock changes: every stock is then refreshed
+VERSION = 3               # raise it when what is stored per stock changes: every stock is then refreshed
 # profit swings with prices or demand here, so the P/E is lowest just before profit falls
 CYCLICAL = {"AI晶片", "半導體設備", "AI及半導體", "能源", "石油煤炭", "黃金礦業", "黃金及有色", "航運物流", "內房"}
+# profit is mostly the rise and fall of the bitcoin it holds, so a multiple of it says nothing
+PAPER_PROFIT = {"MSTR"}
 
 
 def curve() -> list[list[float]]:
@@ -75,9 +77,9 @@ def _num(v) -> float | None:
 
 
 def _forecast(tk) -> tuple:
-    """Analysts' forecasts before one-off items; Yahoo's usual ones when it has no such figures. Yahoo's usual
-    table can switch basis from one year to the next: Palo Alto's then shows profit halving."""
-    for basis in ("normalized", None):
+    """Analysts' forecasts for both years on one basis: before one-off items, else after them. Yahoo's usual
+    table comes last, as it can switch basis from one year to the next: Palo Alto's then shows profit halving."""
+    for basis in ("normalized", "gaap", None):
         e = tk.get_earnings_estimate(methodology=basis)
         if e is not None and "avg" in e and all(p in e.index and _num(e.at[p, "avg"]) is not None for p in ("0y", "+1y")):
             return e, basis
@@ -130,9 +132,9 @@ def row(raw: dict, rates: dict[str, float], today: date) -> dict:
         return out | {"why": "loss"}
     pe = raw["price"] / eps
     out |= {"eps": round(eps, 4), "pe": round(pe, 1), "up": round(e1 / e0 - 1, 3) if e0 > 0 else None}
-    # next to zero: a wrong currency or share ratio, or paper gains counted as profit (Strategy's bitcoin);
-    # far above the past one: the same, or a past year swollen by a one-off gain
-    if pe < 3 or (raw["pe_past"] or 0) > 0 and pe > 2.5 * raw["pe_past"]:
+    # next to zero: a wrong currency or share ratio; far above the past one: the same, or a past year swollen
+    # by a one-off gain
+    if pe < 2 or (raw["pe_past"] or 0) > 0 and pe > 2.5 * raw["pe_past"]:
         out["why"] = "odd"
     return out
 
@@ -166,10 +168,13 @@ def update(now: datetime | None = None, fetch=_fetch, rates=_rates) -> int:
     for t in due:                          # one that fails alone keeps its old figures until tomorrow
         rows[t] = row(raw[t], fx, today) if t in raw else rows.get(t, {"why": "none"}) | {"day": today.isoformat(), "v": VERSION}
         rows[t]["theme"] = themes[t]
+        if t in PAPER_PROFIT:
+            rows[t]["why"] = "paper"
     VIEW.write_text(json.dumps({"updated": now.strftime("%Y-%m-%d %H:%M"), "levels": LEVELS, "payout": PAYOUT,
                                 "market_pe": MARKET_PE, "cyclical": sorted(CYCLICAL), "curve": curve(),
                                 "stocks": dict(sorted(rows.items()))},
                                ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    usual = [t for t, r in raw.items() if r["eps0"] is not None and r["basis"] is None]
-    print(f"  valuation: {len(raw)} of {len(due)} refreshed; Yahoo's usual forecasts for {', '.join(usual) or 'none'}")
+    other = [f"{t} {r['basis'] or 'usual'} {r['eps0']:g}/{r['eps1']:g}" for t, r in raw.items()
+             if r["eps0"] is not None and r["basis"] != "normalized"]
+    print(f"  valuation: {len(raw)} of {len(due)} refreshed; other forecast basis: {', '.join(other) or 'none'}")
     return len(raw)
