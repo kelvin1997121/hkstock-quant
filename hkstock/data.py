@@ -59,22 +59,89 @@ class Prices:
         return self.close * self.volume
 
 
-def _download(tickers: list[str], period: str, **window) -> pd.DataFrame:
+def _download(tickers: list[str], period: str, *, serial_once: bool = False, **window) -> pd.DataFrame:
     import yfinance as yf
     # a private tz cache avoids yfinance's "database is locked" when threads share one
     yf.set_tz_cache_location(tempfile.mkdtemp(prefix="yf_"))
     last = None
-    for attempt in range(1 if window else 3):
+    for attempt in range(1 if window or serial_once else 3):
         try:
             df = yf.download(tickers, **(window or {'period': period}), auto_adjust=True, progress=False,
-                             threads=True, group_by="column")
+                             threads=not serial_once, group_by="column")
             if not df.empty:
                 return df
         except Exception as e:  # network hiccup: wait and retry
             last = e
-        if not window:
+        if not window and not serial_once:
             time.sleep(3 * (attempt + 1))
     raise RuntimeError(f"Yahoo download failed: {last}")
+
+
+def _retry_missing_equities(raw: pd.DataFrame, equities: list[str], benchmark: str,
+                            period: str) -> pd.DataFrame:
+    """Retry only an isolated full-history omission, never latest-only/partial bars."""
+    expected = list(dict.fromkeys(equities))
+    fields = ("Close", "High", "Low", "Volume")
+    if not isinstance(raw.columns, pd.MultiIndex) or raw.columns.nlevels != 2 or not raw.columns.is_unique:
+        raise RuntimeError("Yahoo bulk result has invalid OHLCV column identity")
+    close = raw["Close"].reindex(columns=expected) if "Close" in raw.columns.get_level_values(0) else pd.DataFrame(index=raw.index, columns=expected, dtype=float)
+    healthy = (close.gt(0) & close.lt(float("inf"))).sum().gt(60)
+    minimum = (4 * len(expected) + 4) // 5
+    if int(healthy.sum()) < minimum:
+        raise RuntimeError(f"Yahoo declared equity history coverage {int(healthy.sum())}/{len(expected)} below {minimum}; refusing broad outage repair")
+    missing = [t for t in expected if close[t].isna().all()]
+    if not missing:
+        return raw
+    print(f"::warning::Yahoo missing complete history: {', '.join(missing)}")
+    if len(missing) > 3:
+        print(f"::warning::Yahoo {len(missing)} missing histories exceed serial retry cap 3; no per-ticker attempts")
+        return raw
+    if ("Close", benchmark) not in raw.columns:
+        return raw
+    ref_close = raw[("Close", benchmark)]
+    ref_ok = ref_close.gt(0) & ref_close.lt(float("inf"))
+    base_dates = pd.DatetimeIndex(raw.index).tz_localize(None)
+    if not ref_ok.any() or not base_dates.is_unique or base_dates.hasnans or not base_dates.equals(base_dates.normalize()):
+        print("::warning::Yahoo missing trusted bulk date grid/benchmark; no per-ticker attempts")
+        return raw
+    latest = base_dates[ref_ok.to_numpy()].max()
+    for ticker in missing:
+        current_cols = raw.columns[raw.columns.get_level_values(1) == ticker]
+        # A partially populated row needs its own source-specific investigation; never mix feeds.
+        if len(current_cols) and raw.loc[:, current_cols].notna().any().any():
+            print(f"::warning::Yahoo missing Close for {ticker} but other fields exist; no overwrite")
+            continue
+        try:
+            addition = _download([ticker], period, serial_once=True)
+            if (not isinstance(addition.columns, pd.MultiIndex) or addition.columns.nlevels != 2
+                    or not addition.columns.is_unique or set(addition.columns.get_level_values(1)) != {ticker}
+                    or not all((f, ticker) in addition.columns for f in fields)):
+                raise ValueError("wrong or incomplete retry column identity")
+            dates = pd.DatetimeIndex(addition.index).tz_localize(None)
+            if (not dates.is_unique or dates.hasnans or not dates.equals(dates.normalize())
+                    or not dates.isin(base_dates).all()):
+                raise ValueError("retry dates outside original bulk session grid or duplicate")
+            c, h, l, v = (addition[(f, ticker)] for f in fields)
+            present = pd.concat([c, h, l, v], axis=1).notna()
+            good_prices = (c.gt(0) & c.lt(float("inf")) & h.gt(0) & h.lt(float("inf"))
+                           & l.gt(0) & l.lt(float("inf")) & h.ge(c) & c.ge(l))
+            valid_row = good_prices & v.ge(0) & v.lt(float("inf"))
+            observed = valid_row & v.gt(0)
+            if (present.any(axis=1) & ~valid_row).any():
+                raise ValueError("invalid or partial adjusted OHLCV retry rows")
+            if int(observed.sum()) <= 60 or latest not in dates[observed.to_numpy()]:
+                raise ValueError("insufficient actual history or missing benchmark-day traded bar")
+            # Add the entire independently sourced ticker, aligned to existing dates only.
+            addition = addition.copy()
+            addition.index = dates
+            addition = addition.reindex(base_dates)
+            addition.index = raw.index
+            addition.columns.names = raw.columns.names
+            raw = pd.concat([raw.drop(columns=current_cols), addition], axis=1)
+            print(f"  Yahoo serial retry recovered {ticker}: {int(observed.sum())} actual adjusted bars")
+        except Exception as exc:
+            print(f"::warning::Yahoo serial retry did not recover {ticker}: {exc}")
+    return raw
 
 
 def _split(df: pd.DataFrame, tickers: list[str]) -> Prices:
@@ -85,7 +152,7 @@ def _split(df: pd.DataFrame, tickers: list[str]) -> Prices:
     keep = [t for t in close.columns if close[t].notna().sum() > 60]
     missing = sorted(set(tickers) - set(keep))
     if missing:
-        print(f"  skipped (no data on Yahoo): {', '.join(missing)}")
+        print(f"  skipped (missing or <=60 nonmissing Yahoo Close observations): {', '.join(missing)}")
     p = Prices(close[keep], field("High")[keep], field("Low")[keep], field("Volume")[keep])
     p.close.index = pd.to_datetime(p.close.index).tz_localize(None)
     for f in (p.high, p.low, p.volume):
@@ -217,7 +284,8 @@ def validate_interior_equity_sessions(prices: Prices, m: Market) -> None:
 def load(m: Market, period: str = "5y") -> tuple[Prices, pd.DataFrame]:
     """Returns (stock + benchmark prices, context closes)."""
     tickers = list(m.names()) + list(m.extras) + list(m.flow_etfs) + list(m.benchmarks)
-    prices = _split(_download(tickers, period), tickers)
+    raw = _retry_missing_equities(_download(tickers, period), list(m.names()), m.index, period)
+    prices = _split(raw, tickers)
     recovery = recover_benchmark(prices, m, period)
     # Drop non-trading days only after resolving known historical benchmark gaps.
     rows = prices.close[m.index].gt(0) & prices.close[m.index].lt(float('inf'))
