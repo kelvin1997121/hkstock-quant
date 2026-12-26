@@ -244,9 +244,9 @@ button.tbtn{background:var(--chip);color:var(--ink);border:1px solid var(--borde
     <div class="sizer"><label>睇邊批 <select id="valpick"></select></label> <span id="valsum"></span></div>
     <div class="scroll" style="margin-top:8px"><table id="valtab"></table></div>
     <details style="margin-top:8px"><summary class="sub">點計、有咩限制</summary>
-      <div class="sub" style="margin-top:6px">假設盈利嘅 60%(港股 40%)以派息同回購回到股東手上,10 年後用 16.4 倍預測 PE 賣出(標普 500 嘅 25 年平均,FactSet);同板塊而家嘅中位數低過 16.4 倍,就用中位數。用同一把尺,標普 500 喺平均估值時要求每年約 6%。</div>
+      <div class="sub" style="margin-top:6px">假設盈利嘅 60%(港股 40%)以派息同回購回到股東手上,10 年後用返而家嘅預測 PE 賣出,但最多 16.4 倍(標普 500 嘅 25 年平均,FactSet)。即係平嘅唔當佢會升返貴,貴嘅當佢會慢慢跌返去平均。用同一把尺,標普 500 喺平均估值時要求每年約 6%。盈利跟多數分析員用嗰套口徑(扣除一次性項目前或者後),所以 PE 同第二個網站可能有出入。</div>
       <div class="sub" style="margin-top:6px">點解 9% 以上當貴:全球最大嘅 5,000 間上市公司,十年入面營業額每年升超過 10% 嘅只有八分之一(<a href="https://www.mckinsey.com/capabilities/strategy-and-corporate-finance/our-insights/the-ten-rules-of-growth" target="_blank" rel="noopener">McKinsey</a>)。</div>
-      <div class="sub" style="margin-top:6px">限制:分析員預測錯,估值就跟住錯。「週期」= 晶片、能源、金礦、航運、內房呢類盈利大起大落嘅行業,盈利最好景嗰陣 PE 反而最低,顯示「平」可能係個市估盈利就快跌。Yahoo 冇保留舊預測,冇得回測,所以唔計入任何分數、候選名單同模擬倉。目標價係分析員平均數,多數偏樂觀。</div>
+      <div class="sub" style="margin-top:6px">限制:分析員預測錯,估值就跟住錯;括號入面係幾多個分析員有預測,得一兩個嗰啲更加唔好當真。「週期」= 晶片、能源、金礦、航運、內房呢類盈利大起大落嘅行業,盈利最好景嗰陣 PE 反而最低,顯示「平」可能係個市估盈利就快跌。Yahoo 冇保留舊預測,冇得回測,所以唔計入任何分數、候選名單同模擬倉。目標價係分析員平均數,多數偏樂觀。</div>
     </details>
   </div>
 
@@ -496,16 +496,16 @@ function renderMood(){
 }
 
 // ---------------------------------------------------------------- valuation (hkstock/valuation.py)
-const NO_VALUE = {none: "冇分析員預測", loss: "預測會蝕錢", odd: "預測同過往差太遠"};
+const NO_VALUE = {none: "冇足夠分析員預測", loss: "預測會蝕錢", odd: "預測同過往差太遠", paper: "盈利主要係手上比特幣嘅升跌"};
 const LEVEL_CLS = {"平": "pos", "貴": "wrn", "極貴": "neg"};
 // the yearly profit growth that makes this price return 10% a year; same sum as growth_asked() in Python
 function valueOf(t, price){
   const v = DATA.val, r = v && v.stocks[t]; if (!r) return null;
-  if (r.why || !r.exit || !(price > 0)) return {r, label: "計唔到", c: "", more: `(${NO_VALUE[r.why] || NO_VALUE.none})`};
-  const pay = v.payout[t.endsWith(".HK") ? "hk" : "us"], c = v.curve, at = x => pay * x[1] + x[2] * r.exit;
-  const pe = price / r.eps, i = c.findIndex(x => at(x) >= pe);
+  if (r.why || !(price > 0)) return {r, label: "計唔到", c: "", more: `(${NO_VALUE[r.why] || NO_VALUE.none})`};
+  const pe = price / r.eps, sold = Math.min(pe, v.market_pe), pay = v.payout[t.endsWith(".HK") ? "hk" : "us"];
+  const c = v.curve, at = x => pay * x[1] + sold * x[2], i = c.findIndex(x => at(x) >= pe);
   const g = i < 0 ? c.at(-1)[0] : i === 0 ? c[0][0] : Math.round(c[i - 1][0] + (pe - at(c[i - 1])) / (at(c[i]) - at(c[i - 1])));
-  const label = v.levels.find(l => l[0] == null || g <= l[0])[1], cyc = v.cyclical.includes(r.theme);
+  const label = v.levels.find(l => l[0] == null || g <= l[0])[1], cyc = v.cyclical.includes(r.theme) || v.cyclical.includes(t);
   const ask = i < 0 ? `要盈利每年升 ${g}% 以上` : g > 0 ? `要盈利每年升 ${g}%` : g ? `盈利每年跌 ${-g}% 都夠` : "盈利唔使升";
   return {r, g, pe, label, c: LEVEL_CLS[label] || "", cyc, over: i < 0, more: ` · ${ask} · 預測 PE ${num(pe, 1)}${cyc ? " · 週期股" : ""}`};
 }
@@ -525,7 +525,7 @@ function renderValues(d){
   $("valtab").innerHTML = `<tr><th>股票</th><th>估值</th><th>要求增長</th><th>預測 PE</th><th>分析員估下年盈利</th><th>平均目標價</th></tr>` +
     rows.map(({t, s, x}) => `<tr><td>${esc(s.name)} <span class="sub">${esc(t)}${x.cyc ? " · 週期" : ""}</span></td><td><b class="${x.c}">${x.label}</b></td>` +
       (x.g == null ? `<td colspan="3" class="sub" style="text-align:left">${esc(x.more.slice(1, -1))}</td>`
-        : `<td>${pct(x.g / 100, 0)}${x.over ? " 以上" : ""}</td><td>${num(x.pe, 1)}</td><td>${pct(x.r.up, 0)}</td>`) +
+        : `<td>${pct(x.g / 100, 0)}${x.over ? " 以上" : ""}</td><td>${num(x.pe, 1)}</td><td>${x.r.up == null ? "轉虧為盈" : x.r.up > 2 ? "+200% 以上" : pct(x.r.up, 0)}(${x.r.n} 人)</td>`) +
       `<td>${x.r.target ? `${px(x.r.target)}(${pct(x.r.target / s.close - 1, 0)})` : "–"}</td></tr>`).join("");
 }
 
@@ -1140,6 +1140,7 @@ load("hk", "data.json"); load("us", "us.json"); load("ai", "ai.json"); load("pap
 fetch("maintenance.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(renderMaint).catch(() => {});
 fetch("paper_pot.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(d => { if (d) { DATA.pot = d; if (view === "paper") renderPot(); } }).catch(() => {});
 fetch("sentiment.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(d => { if (d) { DATA.mood = d; if (DATA[view] && view.length === 2) renderMood(); } }).catch(() => {});
+fetch("valuation.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(d => { if (d) { DATA.val = d; if (view !== "paper") show(view); } }).catch(() => {});
 fetch("plans.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(d => { if (d) { DATA.plans = d; if (view === "paper") renderPlans(); } }).catch(() => {});
 try { $("pv").value = localStorage.getItem("pv") || ""; $("rp").value = localStorage.getItem("rp") || ""; } catch(e){}
 ["pv", "rp"].forEach(id => $(id).oninput = () => { try { localStorage.setItem(id, $(id).value); } catch(e){} if (DATA[view]) render(DATA[view]); });
