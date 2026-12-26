@@ -202,9 +202,16 @@ def test_interior_gate_does_not_infer_missing_panel_from_insufficient_cohort(mon
     day = pd.Timestamp("2026-12-22")
     for f in (p.close, p.high, p.low, p.volume):
         f.loc[day, names] = float("nan")
-    monkeypatch.setattr(data, "_download", lambda *a, **kw: as_download(p))
-    got, _ = data.load(HK)
-    assert not got.valid_bars().loc[day, names].any()
+    raw = as_download(p)
+    # The interior-date gate itself still must not infer a missing session from
+    # this insufficient local cohort. The loader now has a separate broad
+    # declared-history outage gate; exercise both contracts independently.
+    cohort_only = data._split(raw, list(HK.names()) + [HK.index])
+    data.validate_interior_equity_sessions(cohort_only, HK)
+    assert not cohort_only.valid_bars().loc[day, names].any()
+    monkeypatch.setattr(data, "_download", lambda *a, **kw: raw)
+    with pytest.raises(RuntimeError, match="declared equity history coverage 20/80 below 64"):
+        data.load(HK)
 
 
 def test_interior_gate_accepts_80pct_and_ignores_unfinished_latest_row(monkeypatch):
