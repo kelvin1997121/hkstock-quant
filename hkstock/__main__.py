@@ -6,7 +6,7 @@ between 08:00 and 18:30 local exchange time; the default runs both.
 import sys
 import webbrowser
 
-from . import data, pipeline
+from . import data, pipeline, sentiment, valuation
 from .data import DOCS
 from .universe import MARKETS
 
@@ -34,6 +34,11 @@ def main(argv: list[str]) -> None:
         print("熱門板塊:" + ", ".join(f"{t['theme']}[{t['verdict']}]" for t in out["themes"][:3]))
         print("短炒候選:" + ", ".join(f"{p['name']}" for p in out["short"][:5]))
         print("長揸候選:" + ", ".join(f"{p['name']}" for p in out["long"][:5]) + "\n")
+    for card in (sentiment, valuation):  # information for the page only: a failure must not hold up the analysis
+        try:
+            card.update()
+        except Exception as e:
+            print(f"::warning::{card.__name__} not updated: {e!r}")
     if "--open" in argv:
         webbrowser.open((DOCS / "index.html").as_uri())
     if failed:

@@ -83,6 +83,7 @@ textarea{width:100%;min-height:96px;font:14px/1.5 ui-monospace,Consolas,monospac
 .hsum div{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:13px}
 .hsum b{display:block;font-size:16px}
 .sizer{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--ink2);margin-top:8px}
+.sizer select{padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font:inherit;max-width:100%}
 .sizer input{width:110px;padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font:inherit}
 .earn{color:var(--warn);font-size:13px;margin-top:4px;font-weight:600}
 .pred{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -90,6 +91,11 @@ textarea{width:100%;min-height:96px;font:14px/1.5 ui-monospace,Consolas,monospac
 .livebar b{color:var(--ink);font-size:14px}
 .livedot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--upfill);margin-right:5px;vertical-align:middle}
 .stale{background:var(--warnfill);color:#0b0b0b;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:14px;font-weight:600}
+.sub a{color:var(--s1)}
+.now td{font-weight:600;background:var(--chip)}
+details summary{cursor:pointer}
+.mood .big{margin-right:6px}
+.mood svg{display:block;margin-top:6px;touch-action:pan-y}
 .livepx{font-size:13px;margin-top:4px;font-weight:600}
 button.tbtn{background:var(--chip);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:4px 10px;cursor:pointer;font:inherit;font-size:13px}
 </style>
@@ -120,6 +126,33 @@ button.tbtn{background:var(--chip);color:var(--ink);border:1px solid var(--borde
       <div><div class="sub">證據(按影響排序)</div><ul class="ev" id="evidence"></ul></div>
       <div><div class="sub">反方證據及矛盾訊號</div><div id="against"></div></div>
     </div>
+  </div>
+
+  <div class="card" id="moodcard" hidden>
+    <h2>市場情緒 <span class="badge">睇風險,唔係買賣訊號</span></h2>
+    <div class="grid2 mood">
+      <div>
+        <div class="sub">VIX 恐慌指數 <span id="vixday"></span></div>
+        <div><span class="big" id="vixval"></span><span class="badge" id="vixband"></span></div>
+        <div class="sub" id="vixsub"></div>
+        <div id="vixchart"></div>
+      </div>
+      <div>
+        <div class="sub">CNN 恐懼與貪婪指數 <span id="fngday"></span></div>
+        <div><span class="big" id="fngval"></span><span class="badge" id="fngband"></span></div>
+        <div class="sub" id="fngsub"></div>
+        <div id="fngchart"></div>
+      </div>
+    </div>
+    <div class="note" id="moodnote"></div>
+    <details style="margin-top:8px"><summary class="sub">歷史測試:呢兩個指數幫唔幫到短炒?</summary>
+      <div class="sub" style="margin-top:6px">VIX 喺每個水平,標普 500 之後 10 個交易日點行(1990 年 1 月至 2026 年 12 月,9,299 日):</div>
+      <div class="scroll"><table id="moodbands"></table></div>
+      <div class="sub" style="margin-top:6px">VIX 越高,之後上落越大,每個年代都一樣;但升定跌就講唔準。VIX 過 30 之後平均升得多啲,相差未大到可以排除係運氣。</div>
+      <div class="sub" style="margin-top:6px">恐懼與貪婪指數(2021 年起,1,472 日):低過 25 之後 10 日,標普平均升 1.4%,全部日子平均升 0.5%,同樣未能排除係運氣;高過 75 之後冇比平時差。所以唔好見「極度貪婪」就沽,亦唔好見「極度恐懼」就撈底。</div>
+    </details>
+    <details style="margin-top:8px"><summary class="sub">CNN 指數嘅 7 個部分(0 恐懼,100 貪婪)</summary><div class="scroll"><table id="moodparts"></table></div></details>
+    <div class="sub" style="margin-top:8px">來源:<a href="https://edition.cnn.com/markets/fear-and-greed" target="_blank" rel="noopener">CNN 恐懼與貪婪指數</a>,經<a href="https://github.com/whit3rabbit/fear-greed-data" target="_blank" rel="noopener">公開副本</a>讀取,每個美股交易日收市後更新;VIX 最新數字嚟自 Yahoo Finance。</div>
   </div>
 
   <div class="card" id="claudecard" hidden>
@@ -202,6 +235,19 @@ button.tbtn{background:var(--chip);color:var(--ink);border:1px solid var(--borde
     <h2>長揸候選(3-12個月)</h2>
     <div class="sub" style="margin-bottom:10px">收集區 = 50天線附近至200天線上方,分段買;長線止蝕 = 200天線下 3% 或收集區底減 1.5 個 ATR。</div>
     <div class="picks" id="long"></div>
+  </div>
+
+  <div class="card" id="valcard" hidden>
+    <h2>估值 <span class="badge">長線參考,唔係短炒訊號</span></h2>
+    <div class="sub">倒轉計:用分析員預測嘅未來 12 個月盈利,睇現價要公司盈利每年升幾多、連續 10 年,你先會賺到每年 10%。要求越低越平:<span id="valscale"></span>。</div>
+    <div class="note">估值幫唔到估一兩個星期嘅升跌。短炒跌穿止蝕就照走,唔好因為寫住「平」就變長揸。</div>
+    <div class="sizer"><label>睇邊批 <select id="valpick"></select></label> <span id="valsum"></span></div>
+    <div class="scroll" style="margin-top:8px"><table id="valtab"></table></div>
+    <details style="margin-top:8px"><summary class="sub">點計、有咩限制</summary>
+      <div class="sub" style="margin-top:6px">假設盈利嘅 60%(港股 40%)以派息同回購回到股東手上,10 年後用 16.4 倍預測 PE 賣出(標普 500 嘅 25 年平均,FactSet);同板塊而家嘅中位數低過 16.4 倍,就用中位數。用同一把尺,標普 500 喺平均估值時要求每年約 6%。</div>
+      <div class="sub" style="margin-top:6px">點解 9% 以上當貴:全球最大嘅 5,000 間上市公司,十年入面營業額每年升超過 10% 嘅只有八分之一(<a href="https://www.mckinsey.com/capabilities/strategy-and-corporate-finance/our-insights/the-ten-rules-of-growth" target="_blank" rel="noopener">McKinsey</a>)。</div>
+      <div class="sub" style="margin-top:6px">限制:分析員預測錯,估值就跟住錯。「週期」= 晶片、能源、金礦、航運、內房呢類盈利大起大落嘅行業,盈利最好景嗰陣 PE 反而最低,顯示「平」可能係個市估盈利就快跌。Yahoo 冇保留舊預測,冇得回測,所以唔計入任何分數、候選名單同模擬倉。目標價係分析員平均數,多數偏樂觀。</div>
+    </details>
   </div>
 
   <div class="card news">
@@ -302,7 +348,7 @@ button.tbtn{background:var(--chip);color:var(--ink);border:1px solid var(--borde
     <div id="maintlist" style="margin-top:8px"></div>
   </details>
 
-  <footer>數據:Yahoo Finance(港股延遲約15分鐘)、東方財富(南向資金)、RTHK / 經濟通 / Google News。
+  <footer>數據:Yahoo Finance(港股延遲約15分鐘)、東方財富(南向資金)、CNN 恐懼與貪婪指數、RTHK / 經濟通 / Google News。
   本頁只係數據分析工具,唔係投資建議;過往表現唔代表將來,投資有風險,自己決定自己負責。</footer>
 </div>
 <div id="tip"></div>
@@ -383,6 +429,106 @@ function spark(vals){
   return `<svg width="${W}" height="${H}" aria-label="60日走勢"><path d="${p}" fill="none" stroke="var(--s1)" stroke-width="1.5"/></svg>`;
 }
 
+// ---------------------------------------------------------------- market mood (hkstock/sentiment.py)
+const RATING = {"extreme fear": "極度恐懼", fear: "恐懼", neutral: "中性", greed: "貪婪", "extreme greed": "極度貪婪"};
+const rateOf = s => s < 25 ? "極度恐懼" : s < 45 ? "恐懼" : s <= 55 ? "中性" : s < 75 ? "貪婪" : "極度貪婪";
+const PART = {market_momentum_sp500: "大市動力(標普對 125 天線)", stock_price_strength: "52 週新高對新低",
+  stock_price_breadth: "升市對跌市成交量", put_call_options: "認沽對認購期權", market_volatility_vix: "VIX(對 50 天線)",
+  junk_bond_demand: "高息債需求", safe_haven_demand: "避險需求(股票對國債)"};
+const bandOf = (bands, v) => bands.find(b => v >= b.lo && (b.hi == null || v < b.hi));
+const bandName = b => b.hi == null ? `≥${b.lo}` : b.lo ? `${b.lo}–${b.hi}` : `<${b.hi}`;
+
+// one line against fixed levels; rows are [date, value]
+function levelChart(el, rows, name, ticks, lo, hi, say){
+  const W = el.clientWidth || 320, H = 112, L = 28, R = 8, T = 8, B = 20, n = rows.length - 1;
+  const x = i => L + i * (W - L - R) / n, y = v => T + (hi - v) * (H - T - B) / (hi - lo);
+  el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="${name}過去一年走勢,最新 ${rows[n][1]}">` +
+    ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join("") +
+    [[0, "start"], [Math.round(n / 2), "middle"], [n, "end"]].map(([i, a]) => `<text x="${x(i)}" y="${H - 5}" text-anchor="${a}">${rows[i][0].slice(2, 7)}</text>`).join("") +
+    `<path d="${rows.map((r, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(r[1]).toFixed(1)}`).join("")}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <line y1="${T}" y2="${H - B}" stroke="var(--axis)" style="display:none"/><circle r="4" fill="var(--s1)" stroke="var(--card)" stroke-width="2"/>
+    <rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/></svg>`;
+  const svg = el.firstChild, hair = svg.querySelector("line[style]"), dot = svg.querySelector("circle");
+  const put = i => { dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(rows[i][1])); hair.setAttribute("x1", x(i)); hair.setAttribute("x2", x(i)); };
+  put(n);
+  svg.onpointermove = svg.onpointerdown = e => {
+    const i = Math.max(0, Math.min(n, Math.round((e.clientX - svg.getBoundingClientRect().left - L) / (W - L - R) * n)));
+    put(i); hair.style.display = ""; showTip(e, `<b>${rows[i][1]}</b> ${say(rows[i][1])}<br>${rows[i][0]}`); };
+  svg.onpointerleave = () => { put(n); hair.style.display = "none"; hideTip(); };
+}
+// the freshest VIX of the two market files, dated in full: {day, close}
+function latestVix(){
+  const f = ["hk", "us"].map(k => DATA[k]).filter(d => d?.market.global["^VIX"]?.close > 0).sort((a, b) => a.updated < b.updated ? 1 : -1)[0];
+  if (!f) return null;
+  const {close, date} = f.market.global["^VIX"], year = +f.updated.slice(0, 4) - (date > f.updated.slice(5, 10) ? 1 : 0);
+  return {day: `${year}-${date}`, close};
+}
+function renderMood(){
+  const m = DATA.mood; if (!m) return;
+  $("moodcard").hidden = false;                        // before the charts, which need its width
+  const live = latestVix(), vix = m.history.map(h => [h[0], h[2]]), g = m.fng;
+  if (live && live.day >= m.asof) { if (live.day === m.asof) vix.pop(); vix.push([live.day, live.close]); }
+  const [day, v] = vix.at(-1), b = bandOf(m.bands, v), year = vix.map(x => x[1]);
+  const lo = Math.min(...year), hi = Math.max(...year);
+  $("vixday").textContent = `· ${day.slice(5)}`;
+  $("vixval").textContent = num(v, 1);
+  $("vixband").textContent = b.name;
+  $("vixsub").textContent = `VIX 一年範圍 ${num(lo, 1)} – ${num(hi, 1)} · 大約八成日子,標普一日郁唔過 ±${num(v / Math.sqrt(252), 1)}%`;
+  levelChart($("vixchart"), vix, "VIX", [15, 20, 30], Math.min(12, lo), Math.max(32, hi), x => bandOf(m.bands, x).name);
+  $("fngday").textContent = `· ${m.asof.slice(5)} 收市`;
+  $("fngval").textContent = Math.round(g.score);
+  $("fngband").textContent = RATING[g.rating];
+  $("fngsub").textContent = [["1 星期前", g.week], ["1 個月前", g.month], ["1 年前", g.year]].map(([t, s]) => `${t} ${Math.round(s)} ${rateOf(s)}`).join(" · ");
+  levelChart($("fngchart"), m.history.map(h => [h[0], h[1]]), "恐懼與貪婪指數", [25, 50, 75], 0, 100, rateOf);
+  const late = DATA.us && (Date.parse(DATA.us.asof) - Date.parse(m.asof)) / 864e5 > 4;
+  // calm VIX while the market-condition card above warns about the last 20 days
+  const rough = b.size === 10 && (DATA.us?.regime.notes || []).some(n => n.startsWith("波幅處於一年高位")), size = rough ? m.rough.size : b.size;
+  $("moodnote").innerHTML = (late ? `<b class="wrn">⚠ 恐懼與貪婪指數停咗喺 ${esc(m.asof)},未跟到最新。</b><br>` : "") +
+    `${view === "hk" ? "美股" : ""}短炒注碼參考:<b>${size === 10 ? "正常注碼" : `正常嘅 ${size} 成`}</b>。` +
+    (rough ? `VIX 話平靜,但標普過去 20 日嘅波幅仲喺一年高位。1990 年起有 ${m.rough.days} 日係咁,之後 10 日嘅上落比其他平靜日子大 ${m.rough.more}%,所以減少少就夠。`
+      : `VIX 喺呢個水平(${esc(bandName(b))}),標普之後 10 日最差嗰 5% 情況跌 ${num(-b.worst, 1)}% 或以上${size === 10 ? "" : ",注碼細返先至同平時冒一樣嘅險"}。`) +
+    `用咗下面「注碼計算」就唔使再減,因為止蝕距離已經跟股票自己嘅波幅變闊。${view === "hk" ? "兩個都係美股指標,港股只作參考;恒指自己嘅波幅睇上面型勢。" : ""}`;
+  $("moodbands").innerHTML = `<tr><th>VIX</th><th>注碼</th><th>最差 5%</th><th>平均</th><th>升機率</th></tr>` +
+    [...m.bands, {...m.all, name: "全部日子"}].map(x => `<tr${x === b ? ' class="now"' : ""}><td>${x.size ? esc(bandName(x)) : ""} ${x.name}</td><td>${x.size ? x.size + " 成" : ""}</td>` +
+      `<td>${num(x.worst, 1)}%</td><td>${x.mean > 0 ? "+" : ""}${num(x.mean, 2)}%</td><td>${x.up}%</td></tr>`).join("");
+  $("moodparts").innerHTML = `<tr><th class="l">部分</th><th>分數</th><th>讀數</th></tr>` +
+    g.parts.map(([k, s, r]) => `<tr><td class="l">${esc(PART[k] || k)}</td><td>${Math.round(s)}</td><td>${esc(RATING[r] || r)}</td></tr>`).join("");
+}
+
+// ---------------------------------------------------------------- valuation (hkstock/valuation.py)
+const NO_VALUE = {none: "冇分析員預測", loss: "預測會蝕錢", odd: "預測同過往差太遠"};
+const LEVEL_CLS = {"平": "pos", "貴": "wrn", "極貴": "neg"};
+// the yearly profit growth that makes this price return 10% a year; same sum as growth_asked() in Python
+function valueOf(t, price){
+  const v = DATA.val, r = v && v.stocks[t]; if (!r) return null;
+  if (r.why || !r.exit || !(price > 0)) return {r, label: "計唔到", c: "", more: `(${NO_VALUE[r.why] || NO_VALUE.none})`};
+  const pay = v.payout[t.endsWith(".HK") ? "hk" : "us"], c = v.curve, at = x => pay * x[1] + x[2] * r.exit;
+  const pe = price / r.eps, i = c.findIndex(x => at(x) >= pe);
+  const g = i < 0 ? c.at(-1)[0] : i === 0 ? c[0][0] : Math.round(c[i - 1][0] + (pe - at(c[i - 1])) / (at(c[i]) - at(c[i - 1])));
+  const label = v.levels.find(l => l[0] == null || g <= l[0])[1], cyc = v.cyclical.includes(r.theme);
+  const ask = i < 0 ? `要盈利每年升 ${g}% 以上` : g > 0 ? `要盈利每年升 ${g}%` : g ? `盈利每年跌 ${-g}% 都夠` : "盈利唔使升";
+  return {r, g, pe, label, c: LEVEL_CLS[label] || "", cyc, over: i < 0, more: ` · ${ask} · 預測 PE ${num(pe, 1)}${cyc ? " · 週期股" : ""}`};
+}
+function renderValues(d){
+  const v = DATA.val; $("valcard").hidden = !v; if (!v) return;
+  const pools = {short: ["短炒候選", d.short.map(p => p.ticker)], long: ["長揸候選", d.long.map(p => p.ticker)], all: ["成個股票池", Object.keys(d.stocks)]};
+  d.themes.forEach(t => pools["t:" + t.theme] = [t.theme, Object.keys(d.stocks).filter(k => d.stocks[k].theme === t.theme)]);
+  const sel = $("valpick"), pick = pools[sel.value] ? sel.value : "short";
+  sel.innerHTML = Object.entries(pools).map(([k, [name]]) => `<option value="${esc(k)}">${esc(name)}</option>`).join("");
+  sel.value = pick; sel.onchange = () => renderValues(d);
+  const [a, b, c] = v.levels.map(l => l[0]);
+  $("valscale").textContent = `${a}% 或以下「平」,${a}–${b}%「合理」,${b}–${c}%「貴」,${c}% 以上「極貴」`;
+  const rows = pools[pick][1].filter(t => d.stocks[t]).map(t => ({t, s: d.stocks[t], x: valueOf(t, d.stocks[t].close)})).filter(o => o.x)
+    .sort((p, q) => (p.x.g ?? 999) - (q.x.g ?? 999) || (p.x.pe ?? 0) - (q.x.pe ?? 0));
+  const count = {}; rows.forEach(o => count[o.x.label] = (count[o.x.label] || 0) + 1);
+  $("valsum").textContent = `${rows.length} 隻:` + ["平", "合理", "貴", "極貴", "計唔到"].filter(k => count[k]).map(k => `${k} ${count[k]}`).join(" · ");
+  $("valtab").innerHTML = `<tr><th>股票</th><th>估值</th><th>要求增長</th><th>預測 PE</th><th>分析員估下年盈利</th><th>平均目標價</th></tr>` +
+    rows.map(({t, s, x}) => `<tr><td>${esc(s.name)} <span class="sub">${esc(t)}${x.cyc ? " · 週期" : ""}</span></td><td><b class="${x.c}">${x.label}</b></td>` +
+      (x.g == null ? `<td colspan="3" class="sub" style="text-align:left">${esc(x.more.slice(1, -1))}</td>`
+        : `<td>${pct(x.g / 100, 0)}${x.over ? " 以上" : ""}</td><td>${num(x.pe, 1)}</td><td>${pct(x.r.up, 0)}</td>`) +
+      `<td>${x.r.target ? `${px(x.r.target)}(${pct(x.r.target / s.close - 1, 0)})` : "–"}</td></tr>`).join("");
+}
+
 const px = v => v==null ? "–" : num(v, v < 1 ? 3 : 2);
 const fxOf = t => t.endsWith(".HK") ? 1 : 7.8;
 const earnNote = x => x.earn_days != null && x.earn_days >= 0 && x.earn_days <= 7
@@ -415,7 +561,7 @@ function planBlock(p, kind){
 
 function pickCard(p, kind){
   PICK[p.ticker] = p;
-  const f = p.fund || {};
+  const f = p.fund || {}, x = valueOf(p.ticker, p.close);
   const fund = [f.pe!=null?`PE ${f.pe}`:"", f.yield?`息率 ${f.yield}%`:"", f.pb!=null?`PB ${f.pb}`:""].filter(Boolean).join(" · ");
   const lv = kind==="short" ? `收 ${px(p.close)} · RSI ${Math.round(p.rsi)}`
                             : `收 ${px(p.close)} · 一年動力 ${pct(p.mom_12_1,0)} · 波幅 ${(p.vol60*100).toFixed(0)}%`;
@@ -424,7 +570,7 @@ function pickCard(p, kind){
     ${earnNote(p) ? `<div class="earn">${earnNote(p)}</div>` : ""}
     <div class="lv">${lv}</div>
     <div class="livepx" data-t="${esc(p.ticker)}" data-k="${kind}"></div>
-    <div class="lv">今日 <span class="${cls(p.ret1)}">${pct(p.ret1)}</span> · 5日 <span class="${cls(p.ret5)}">${pct(p.ret5)}</span> · 20日 <span class="${cls(p.ret20)}">${pct(p.ret20)}</span>${fund?"<br>"+fund:""}</div>
+    <div class="lv">今日 <span class="${cls(p.ret1)}">${pct(p.ret1)}</span> · 5日 <span class="${cls(p.ret5)}">${pct(p.ret5)}</span> · 20日 <span class="${cls(p.ret20)}">${pct(p.ret20)}</span>${fund?"<br>"+fund:""}${x ? `<br>估值:<b class="${x.c}">${x.label}</b>${x.more}` : ""}</div>
     ${planBlock(p, kind)}
     <ul>${(p.reasons||[]).map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>`;
 }
@@ -509,6 +655,8 @@ function render(d){
   const ix = Object.values(d.market.indices).map(v => `<div>${esc(v.name)}<b>${num(v.close,0)}</b><span class="${cls(v.ret1)}">${pct(v.ret1)}</span></div>`);
   const gl = Object.values(d.market.global).map(v => `<div>${esc(v.name)} <span class="sub">${v.date}</span><b>${num(v.close,2)}</b><span class="${cls(v.ret1)}">${pct(v.ret1)}</span></div>`);
   $("idx").innerHTML = ix.concat(gl).join("");
+  renderMood();
+  renderValues(d);
   lineChart($("hsichart"), d.market.index.map(x => x[0]), d.market.index.map(x => x[1]), d.market.index_ma50, ixn);
 
   const hmax = Math.max(...d.themes.map(t => t.heat));
@@ -666,6 +814,8 @@ function holdingNotes(s, h){
   if (s.plan.resistance && s.close >= s.plan.resistance * 0.98) n.push(["wrn", `接近20日高位阻力 ${px(s.plan.resistance)}`]);
   if (h.pl > 0.3) n.push(["wrn", `已賺 ${(h.pl*100).toFixed(0)}%,短線止蝕參考 ${px(sp.stop)} 可用嚟保住利潤`]);
   if (h.pl < -0.2) n.push(["neg", `已蝕 ${(-h.pl*100).toFixed(0)}%,值得重新檢查當初買入理由`]);
+  const x = valueOf(h.ticker, s.close);
+  if (x) n.push([x.c, `估值:${x.label}${x.more}`]);
   return n;
 }
 function renderHoldings(){
@@ -700,8 +850,8 @@ function renderHoldings(){
     ${risks.map(r => `<div class="note">${r}</div>`).join("")}
     <div class="scroll" style="margin-top:10px"><table><tr><th>股票</th><th>現價</th><th>成本</th><th>盈虧</th><th>佔比</th><th>短炒分</th><th>長揸分</th><th>支持 / 阻力</th><th>止蝕參考(短 / 長)</th><th class="l">數據提示</th></tr>` +
     out.map(o => { if (!o.s) return `<tr><td>${esc(o.h.raw)}</td><td colspan="9" class="l sub">未有數據:唔喺股票池,或者格式唔啱(代號 股數 成本)。</td></tr>`;
-      const s = o.s, h = o.h;
-      return `<tr><td>${esc(s.name)} <span class="sub">${esc(h.ticker)}</span></td><td>${px(s.close)} <span class="${cls(s.ret1)}">${pct(s.ret1)}</span></td><td>${px(h.cost)}</td>
+      const s = o.s, h = o.h, x = valueOf(h.ticker, s.close);
+      return `<tr><td>${esc(s.name)} <span class="sub">${esc(h.ticker)}</span>${x ? `<div class="sub">估值 <b class="${x.c}">${x.label}</b></div>` : ""}</td><td>${px(s.close)} <span class="${cls(s.ret1)}">${pct(s.ret1)}</span></td><td>${px(h.cost)}</td>
         <td class="${cls(h.pl)}">${pct(h.pl)}</td><td>${(o.val/tot*100).toFixed(0)}%</td><td>${s.short_score==null?"–":Math.round(s.short_score)}</td><td>${s.long_score==null?"–":Math.round(s.long_score)}</td>
         <td>${s.stale ? "–" : px(s.plan.support) + " / " + px(s.plan.resistance)}</td><td>${s.stale ? "–" : px(s.plan.short.stop) + " / " + px(s.plan.long.stop)}</td>
         <td class="l">${holdingNotes(s, h).map(([c,t]) => `<div class="${c}">${esc(t)}</div>`).join("") || "–"}</td></tr>`; }).join("") + `</table></div>
@@ -989,6 +1139,7 @@ const load = (k, f) => fetch(f + "?t=" + Date.now()).then(r => r.json()).then(d 
 load("hk", "data.json"); load("us", "us.json"); load("ai", "ai.json"); load("paper", "paper.json");
 fetch("maintenance.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(renderMaint).catch(() => {});
 fetch("paper_pot.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(d => { if (d) { DATA.pot = d; if (view === "paper") renderPot(); } }).catch(() => {});
+fetch("sentiment.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(d => { if (d) { DATA.mood = d; if (DATA[view] && view.length === 2) renderMood(); } }).catch(() => {});
 fetch("plans.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(d => { if (d) { DATA.plans = d; if (view === "paper") renderPlans(); } }).catch(() => {});
 try { $("pv").value = localStorage.getItem("pv") || ""; $("rp").value = localStorage.getItem("rp") || ""; } catch(e){}
 ["pv", "rp"].forEach(id => $(id).oninput = () => { try { localStorage.setItem(id, $(id).value); } catch(e){} if (DATA[view]) render(DATA[view]); });
