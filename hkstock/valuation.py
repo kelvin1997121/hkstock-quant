@@ -40,7 +40,8 @@ LEVELS = [[3, "平"], [9, "合理"], [16, "貴"], [None, "極貴"]]      # growt
 BATCH, THREADS = 60, 4
 VERSION = 3               # raise it when what is stored per stock changes: every stock is then refreshed
 # profit swings with prices or demand here, so the P/E is lowest just before profit falls
-CYCLICAL = {"AI晶片", "半導體設備", "AI及半導體", "能源", "石油煤炭", "黃金礦業", "黃金及有色", "航運物流", "內房"}
+CYCLICAL = {"AI晶片", "半導體設備", "AI及半導體", "能源", "石油煤炭", "黃金礦業", "黃金及有色", "內房",
+            "1919.HK", "0316.HK"}      # the two shipping lines; JD Logistics in the same sector delivers parcels
 # profit is mostly the rise and fall of the bitcoin it holds, so a multiple of it says nothing
 PAPER_PROFIT = {"MSTR"}
 

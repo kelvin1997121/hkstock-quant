@@ -107,7 +107,7 @@ def test_page_gets_everything_it_needs(view):
     d = json.loads(view.read_text(encoding="utf-8"))
     assert all({"eps", "pe", "up", "theme", "ccy", "target", "target_n", "n", "day"} <= set(r) for r in d["stocks"].values())
     assert [x[0] for x in d["curve"]] == list(range(-30, 61)) and d["levels"][-1][0] is None
-    assert set(d["payout"]) == {"hk", "us"} and set(d["cyclical"]) < set(HK.themes) | set(US.themes)
+    assert set(d["payout"]) == {"hk", "us"} and set(d["cyclical"]) | v.PAPER_PROFIT < {*HK.themes, *US.themes, *HK.names(), *US.names()}
 
 
 class Ticker:
