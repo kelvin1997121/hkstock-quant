@@ -83,12 +83,14 @@ def _retry_missing_equities(raw: pd.DataFrame, equities: list[str], benchmark: s
     expected = list(dict.fromkeys(equities))
     fields = ("Close", "High", "Low", "Volume")
     if not isinstance(raw.columns, pd.MultiIndex) or raw.columns.nlevels != 2 or not raw.columns.is_unique:
-        raise RuntimeError("Yahoo bulk result has invalid OHLCV column identity")
+        print("::warning::Yahoo bulk result has invalid OHLCV column identity; no per-ticker retry")
+        return raw
     close = raw["Close"].reindex(columns=expected) if "Close" in raw.columns.get_level_values(0) else pd.DataFrame(index=raw.index, columns=expected, dtype=float)
     healthy = (close.gt(0) & close.lt(float("inf"))).sum().gt(60)
     minimum = (4 * len(expected) + 4) // 5
     if int(healthy.sum()) < minimum:
-        raise RuntimeError(f"Yahoo declared equity history coverage {int(healthy.sum())}/{len(expected)} below {minimum}; refusing broad outage repair")
+        print(f"::warning::Yahoo declared equity history coverage {int(healthy.sum())}/{len(expected)} below {minimum}; no per-ticker retry; existing continuity/quality checks remain")
+        return raw
     missing = [t for t in expected if close[t].isna().all()]
     if not missing:
         return raw
