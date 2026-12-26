@@ -16,8 +16,8 @@ FX = {"USD": 1.0, "HKD": 7.8, "CNY": 7.0}
 
 
 def raw(**kw):
-    return {"price": 100.0, "ccy": "USD", "eps0": 4.0, "eps1": 5.0, "eps_ccy": "USD", "basis": "normalized", "n": 20, "year_end": "2026-12-31",
-            "pe_past": 25.0, "target": 120.0, "target_n": 30} | kw
+    return {"price": 100.0, "ccy": "USD", "eps0": 4.0, "eps1": 5.0, "eps_ccy": "USD", "up": 0.25, "basis": "normalized",
+            "n": 20, "year_end": "2026-12-31", "pe_past": 25.0, "target": 120.0, "target_n": 30} | kw
 
 
 @pytest.fixture
@@ -111,11 +111,11 @@ def test_page_gets_everything_it_needs(view):
 
 
 class Ticker:
-    """What yfinance hands back, with the forecasts dated the way Yahoo dates them."""
-    def __init__(self, end="2027-01-31", usual=(9.66, 16.61), plain=(9.70, 16.70), gaap=(), **info):
+    """What yfinance hands back: one forecast table per basis as (this year, next year, analysts), dated by Yahoo."""
+    def __init__(self, end="2027-01-31", usual=(9.66, 16.61, 57), plain=(9.70, 16.70, 57), gaap=(9.40, 16.00, 30), **info):
         self.info = {"currentPrice": 141.83, "currency": "USD", "trailingPE": 24.0, "targetMeanPrice": 239.11,
                      "numberOfAnalystOpinions": 57, "nextFiscalYearEnd": 1769817600} | info      # 2026-01-31, a year behind
-        table = lambda e: pd.DataFrame({"avg": [2.4, 2.9, *e], "numberOfAnalysts": [40, 38, 50, 52], "currency": "USD"},
+        table = lambda e: pd.DataFrame({"avg": [2.4, 2.9, *e[:2]], "numberOfAnalysts": [40, 38, 50, e[2]], "currency": "USD"},
                                        index=["0q", "+1q", "0y", "+1y"]) if e else pd.DataFrame()
         self.get_earnings_estimate = lambda methodology=None: table({"normalized": plain, "gaap": gaap, None: usual}[methodology])
         if end:
@@ -131,21 +131,29 @@ def fetched(monkeypatch, **kw):
 
 def test_reads_yahoos_answer(monkeypatch):
     r = fetched(monkeypatch)
-    assert (r["eps0"], r["eps1"], r["eps_ccy"], r["n"], r["target_n"]) == (9.70, 16.70, "USD", 52, 57)
+    assert (r["eps0"], r["eps1"], r["eps_ccy"], r["n"], r["target_n"]) == (9.70, 16.70, "USD", 57, 57)
     assert r["year_end"] == "2027-01-31"                      # the forecast's own date, not the company page's
     got = v.row(r, FX, date(2026, 12, 28))
     assert got["pe"] == pytest.approx(141.83 / (9.70 * 34 / 365 + 16.70 * 331 / 365), abs=0.05) and got["up"] == 0.722
     assert fetched(monkeypatch, end=None)["year_end"] == "2026-01-31"       # falls back when yfinance changes inside
 
 
-@pytest.mark.parametrize("plain, gaap, got", [
-    ((4.27, 4.90), (1.90, 2.16), (4.27, 4.90, "normalized")),
-    ((4.27, float("nan")), (1.90, 2.16), (1.90, 2.16, "gaap")),       # half a table is not used
-    ((), (float("nan"), 2.16), (4.27, 2.16, None)),
+NAN = float("nan")
+
+
+@pytest.mark.parametrize("tables, got", [
+    # SpaceX: most analysts forecast after one-off items
+    ({"plain": (0.31, 3.32, 18), "gaap": (0.31, 3.97, 37)}, (0.31, 3.97, "gaap", 37, 9.71)),
+    # Alphabet: the same, but gains on its investments swell this year; growth is read before them
+    ({"plain": (12.6, 15.4, 25), "gaap": (19.6, 15.0, 53)}, (19.6, 15.0, "gaap", 53, 0.222)),
+    # Palo Alto: the usual table takes this year before one-off items and next year after them
+    ({"plain": (4.27, NAN, 0), "gaap": (1.60, 2.16, 20), "usual": (4.27, 2.16, 20)}, (1.60, 2.16, "gaap", 20, 0.35)),
+    ({"plain": (), "gaap": (NAN, 2.16, 20), "usual": (2.0, 2.2, 9)}, (2.0, 2.2, None, 9, 0.1)),
+    ({"plain": (-0.5, 1.0, 9), "gaap": ()}, (-0.5, 1.0, "normalized", 9, None)),
 ])
-def test_both_years_come_from_the_same_basis(monkeypatch, plain, gaap, got):
-    r = fetched(monkeypatch, usual=(4.27, 2.16), plain=plain, gaap=gaap)     # usual: Palo Alto on 2026-12-26
-    assert (r["eps0"], r["eps1"], r["basis"]) == got
+def test_both_years_follow_the_basis_most_analysts_use(monkeypatch, tables, got):
+    r = fetched(monkeypatch, **tables)
+    assert (r["eps0"], r["eps1"], r["basis"], r["n"], r["up"]) == got
 
 
 def test_bitcoin_gains_are_not_valued_as_profit(view, monkeypatch):
@@ -155,7 +163,7 @@ def test_bitcoin_gains_are_not_valued_as_profit(view, monkeypatch):
 
 
 def test_reads_an_empty_answer(monkeypatch):
-    r = fetched(monkeypatch, end=None, usual=(), plain=(), nextFiscalYearEnd=None)
+    r = fetched(monkeypatch, end=None, usual=(), plain=(), gaap=(), nextFiscalYearEnd=None)
     assert v.row(r, FX, NOW.date())["why"] == "none"
 
 

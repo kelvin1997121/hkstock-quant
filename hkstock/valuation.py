@@ -1,9 +1,9 @@
 """估值: how much profit growth each stock's price already asks for.
 
 A reverse discounted-profit model, the same for every company:
-  - profit over the next 12 months comes from analysts' forecasts before one-off items, the basis the market
-    multiple below is on: this and next fiscal year, weighted by how much of this year is left, converted to
-    the currency the stock trades in;
+  - profit over the next 12 months comes from analysts' forecasts for this and next fiscal year, weighted by
+    how much of this year is left and converted to the currency the stock trades in. Both years are on the
+    basis most of that company's analysts use, before or after one-off items;
   - it then grows at one rate for 10 years, and part of it goes back to shareholders: 60% in the US
     (dividends and buybacks), 40% in Hong Kong (mostly dividends; the pool's median was 35% in 2026-12);
   - after 10 years the stock sells at today's own multiple of forward profit, but at most at 16.4 times, the
@@ -38,7 +38,7 @@ PAYOUT = {"hk": 0.40, "us": 0.60}
 MARKET_PE = 16.4
 LEVELS = [[3, "平"], [9, "合理"], [16, "貴"], [None, "極貴"]]      # growth asked for, % a year, up to
 BATCH, THREADS = 60, 4
-VERSION = 3               # raise it when what is stored per stock changes: every stock is then refreshed
+VERSION = 4               # raise it when what is stored per stock changes: every stock is then refreshed
 # profit swings with prices or demand here, so the P/E is lowest just before profit falls
 CYCLICAL = {"AI晶片", "半導體設備", "AI及半導體", "能源", "石油煤炭", "黃金礦業", "黃金及有色", "內房",
             "1919.HK", "0316.HK"}      # the two shipping lines; JD Logistics in the same sector delivers parcels
@@ -77,14 +77,26 @@ def _num(v) -> float | None:
     return v if math.isfinite(v) else None
 
 
-def _forecast(tk) -> tuple:
-    """Analysts' forecasts for both years on one basis: before one-off items, else after them. Yahoo's usual
-    table comes last, as it can switch basis from one year to the next: Palo Alto's then shows profit halving."""
-    for basis in ("normalized", "gaap", None):
-        e = tk.get_earnings_estimate(methodology=basis)
-        if e is not None and "avg" in e and all(p in e.index and _num(e.at[p, "avg"]) is not None for p in ("0y", "+1y")):
-            return e, basis
-    return None, None
+def _both_years(tk, basis: str | None) -> dict | None:
+    """Analysts' average profit per share for this and next fiscal year on one basis; None unless it has both."""
+    e = tk.get_earnings_estimate(methodology=basis)
+    if e is None or not {"avg", "numberOfAnalysts", "currency"} <= set(e) or not {"0y", "+1y"} <= set(e.index):
+        return None
+    e0, e1 = (_num(e.at[p, "avg"]) for p in ("0y", "+1y"))
+    return None if None in (e0, e1) else {"eps0": e0, "eps1": e1, "eps_ccy": e.at["0y", "currency"], "basis": basis,
+                                          "n": int(_num(e.at["+1y", "numberOfAnalysts"]) or 0)}
+
+
+def _forecast(tk) -> dict:
+    """The forecast most analysts follow, before ("normalized") or after ("gaap") one-off items, and next year's
+    growth before them where known: Alphabet's profit after them swings with the companies it has invested in.
+    Yahoo's usual table comes last, as it can switch basis between the two years: Palo Alto's profit halves there."""
+    plain, gaap = _both_years(tk, "normalized"), _both_years(tk, "gaap")
+    best = max((f for f in (plain, gaap) if f), key=lambda f: f["n"], default=None) or _both_years(tk, None)
+    if not best:
+        return dict.fromkeys(("eps0", "eps1", "eps_ccy", "basis", "up")) | {"n": 0}
+    e0, e1 = ((plain or best)[k] for k in ("eps0", "eps1"))
+    return best | {"up": round(e1 / e0 - 1, 3) if e0 > 0 else None}
 
 
 def _year_end(tk, basis: str | None, info: dict) -> str | None:
@@ -101,14 +113,10 @@ def _fetch(ticker: str) -> dict:
     """Price, analysts' profit forecasts for this and next fiscal year, and their average price target."""
     import yfinance as yf
     tk = yf.Ticker(ticker)
-    i, (e, basis) = tk.info, _forecast(tk)
-    col = lambda k: {p: e.at[p, k] for p in ("0y", "+1y")} if e is not None and k in e else {}
-    avg, n, ccy = col("avg"), col("numberOfAnalysts"), col("currency")
-    return {"price": _num(i.get("currentPrice") or i.get("regularMarketPrice")), "ccy": i.get("currency"),
-            "eps0": _num(avg.get("0y")), "eps1": _num(avg.get("+1y")), "eps_ccy": ccy.get("0y"), "basis": basis,
-            "n": int(_num(n.get("+1y")) or 0), "year_end": _year_end(tk, basis, i),
-            "pe_past": _num(i.get("trailingPE")), "target": _num(i.get("targetMeanPrice")),
-            "target_n": int(_num(i.get("numberOfAnalystOpinions")) or 0)}
+    i, f = tk.info, _forecast(tk)
+    return f | {"price": _num(i.get("currentPrice") or i.get("regularMarketPrice")), "ccy": i.get("currency"),
+                "year_end": _year_end(tk, f["basis"], i), "pe_past": _num(i.get("trailingPE")),
+                "target": _num(i.get("targetMeanPrice")), "target_n": int(_num(i.get("numberOfAnalystOpinions")) or 0)}
 
 
 def _rates(currencies: set[str]) -> dict[str, float]:
@@ -124,7 +132,7 @@ def _rates(currencies: set[str]) -> dict[str, float]:
 def row(raw: dict, rates: dict[str, float], today: date) -> dict:
     """One stock as the page needs it. `why` is set when growth cannot be worked out."""
     out = {"day": today.isoformat(), "v": VERSION, "ccy": raw["ccy"], "eps_ccy": raw["eps_ccy"], "n": raw["n"],
-           "target": raw["target"], "target_n": raw["target_n"]}
+           "basis": raw["basis"], "target": raw["target"], "target_n": raw["target_n"]}
     e0, e1, end = raw["eps0"], raw["eps1"], raw["year_end"]
     if None in (raw["price"], raw["ccy"], raw["eps_ccy"], e0, e1, end):
         return out | {"why": "none"}
@@ -132,7 +140,7 @@ def row(raw: dict, rates: dict[str, float], today: date) -> dict:
     if eps <= 0:
         return out | {"why": "loss"}
     pe = raw["price"] / eps
-    out |= {"eps": round(eps, 4), "pe": round(pe, 1), "up": round(e1 / e0 - 1, 3) if e0 > 0 else None}
+    out |= {"eps": round(eps, 4), "pe": round(pe, 1), "up": raw["up"]}
     # next to zero: a wrong currency or share ratio; far above the past one: the same, or a past year swollen
     # by a one-off gain
     if pe < 2 or (raw["pe_past"] or 0) > 0 and pe > 2.5 * raw["pe_past"]:
@@ -175,7 +183,5 @@ def update(now: datetime | None = None, fetch=_fetch, rates=_rates) -> int:
                                 "market_pe": MARKET_PE, "cyclical": sorted(CYCLICAL), "curve": curve(),
                                 "stocks": dict(sorted(rows.items()))},
                                ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    other = [f"{t} {r['basis'] or 'usual'} {r['eps0']:g}/{r['eps1']:g}" for t, r in raw.items()
-             if r["eps0"] is not None and r["basis"] != "normalized"]
-    print(f"  valuation: {len(raw)} of {len(due)} refreshed; other forecast basis: {', '.join(other) or 'none'}")
+    print(f"  valuation: {len(raw)} of {len(due)} refreshed")
     return len(raw)
