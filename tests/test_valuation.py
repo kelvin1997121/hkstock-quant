@@ -111,11 +111,11 @@ def test_page_gets_everything_it_needs(view):
 
 
 class Ticker:
-    """What yfinance hands back: one forecast table per basis as (this year, next year, analysts), dated by Yahoo."""
+    """What yfinance hands back: per basis (this year, next year, analysts, next year's analysts), dated by Yahoo."""
     def __init__(self, end="2027-01-31", usual=(9.66, 16.61, 57), plain=(9.70, 16.70, 57), gaap=(9.40, 16.00, 30), **info):
         self.info = {"currentPrice": 141.83, "currency": "USD", "trailingPE": 24.0, "targetMeanPrice": 239.11,
                      "numberOfAnalystOpinions": 57, "nextFiscalYearEnd": 1769817600} | info      # 2026-01-31, a year behind
-        table = lambda e: pd.DataFrame({"avg": [2.4, 2.9, *e[:2]], "numberOfAnalysts": [40, 38, 50, e[2]], "currency": "USD"},
+        table = lambda e: pd.DataFrame({"avg": [2.4, 2.9, *e[:2]], "numberOfAnalysts": [40, 38, e[2], e[-1]], "currency": "USD"},
                                        index=["0q", "+1q", "0y", "+1y"]) if e else pd.DataFrame()
         self.get_earnings_estimate = lambda methodology=None: table({"normalized": plain, "gaap": gaap, None: usual}[methodology])
         if end:
@@ -146,14 +146,26 @@ NAN = float("nan")
     ({"plain": (0.31, 3.32, 18), "gaap": (0.31, 3.97, 37)}, (0.31, 3.97, "gaap", 37, 9.71)),
     # Alphabet: the same, but gains on its investments swell this year; growth is read before them
     ({"plain": (12.6, 15.4, 25), "gaap": (19.6, 15.0, 53)}, (19.6, 15.0, "gaap", 53, 0.222)),
-    # Palo Alto: the usual table takes this year before one-off items and next year after them
-    ({"plain": (4.27, NAN, 0), "gaap": (1.60, 2.16, 20), "usual": (4.27, 2.16, 20)}, (1.60, 2.16, "gaap", 20, 0.35)),
-    ({"plain": (), "gaap": (NAN, 2.16, 20), "usual": (2.0, 2.2, 9)}, (2.0, 2.2, None, 9, 0.1)),
+    # Palo Alto: most forecast before them, and Yahoo has no such figure for next year (its usual table mixes the two)
+    ({"plain": (4.27, NAN, 54, 0), "gaap": (1.60, 2.16, 20), "usual": (4.27, 2.16, 54, 20)}, (4.27, None, "normalized", 0, None)),
+    # BYD: a few forecast next year only
+    ({"plain": (NAN, 5.4, 0, 6), "gaap": (3.87, 4.83, 20)}, (3.87, 4.83, "gaap", 20, 0.248)),
+    ({"plain": (), "gaap": (), "usual": (2.0, 2.2, 9)}, (2.0, 2.2, None, 9, 0.1)),
     ({"plain": (-0.5, 1.0, 9), "gaap": ()}, (-0.5, 1.0, "normalized", 9, None)),
 ])
 def test_both_years_follow_the_basis_most_analysts_use(monkeypatch, tables, got):
     r = fetched(monkeypatch, **tables)
     assert (r["eps0"], r["eps1"], r["basis"], r["n"], r["up"]) == got
+    assert (v.row(r, FX, NOW.date()).get("why") == "none") == (got[1] is None)
+
+
+def test_one_missing_exchange_rate_does_not_cost_the_others(monkeypatch):
+    def download(tickers, period):
+        if tickers == ["EUR=X"]:
+            raise RuntimeError("database is locked")
+        return pd.DataFrame({("Close", tickers[0]): [6.9, 7.0, NAN]})
+    monkeypatch.setattr(v.data, "_download", download)
+    assert v._rates({"USD", "CNY", "EUR", "HKD"}) == {"USD": 1.0, "CNY": 7.0, "HKD": 7.0}
 
 
 def test_bitcoin_gains_are_not_valued_as_profit(view, monkeypatch):
@@ -172,4 +184,9 @@ def test_new_kind_of_figures_refreshes_every_stock_the_same_day(view, monkeypatc
     pool = len(HK.names()) + len(US.names())
     assert v.update(NOW, lambda t: raw(), lambda c: FX) == pool and v.update(NOW, lambda t: raw(), lambda c: FX) == 0
     monkeypatch.setattr(v, "VERSION", v.VERSION + 1)
-    assert v.update(NOW, lambda t: raw(), lambda c: FX) == pool
+    def one_fails(t):
+        if t == "ASML":
+            raise OSError("no answer")
+        return raw()
+    assert v.update(NOW, one_fails, lambda c: FX) == pool - 1
+    assert v.update(NOW, lambda t: raw(), lambda c: FX) == 1             # its figures are still the old kind

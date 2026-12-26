@@ -29,6 +29,7 @@ import math
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
 
+from . import data
 from .data import DOCS, now_hkt
 from .universe import MARKETS
 
@@ -38,7 +39,7 @@ PAYOUT = {"hk": 0.40, "us": 0.60}
 MARKET_PE = 16.4
 LEVELS = [[3, "平"], [9, "合理"], [16, "貴"], [None, "極貴"]]      # growth asked for, % a year, up to
 BATCH, THREADS = 60, 4
-VERSION = 4               # raise it when what is stored per stock changes: every stock is then refreshed
+VERSION = 5               # raise it when what is stored per stock changes: every stock is then refreshed
 # profit swings with prices or demand here, so the P/E is lowest just before profit falls
 CYCLICAL = {"AI晶片", "半導體設備", "AI及半導體", "能源", "石油煤炭", "黃金礦業", "黃金及有色", "內房",
             "1919.HK", "0316.HK"}      # the two shipping lines; JD Logistics in the same sector delivers parcels
@@ -77,25 +78,25 @@ def _num(v) -> float | None:
     return v if math.isfinite(v) else None
 
 
-def _both_years(tk, basis: str | None) -> dict | None:
-    """Analysts' average profit per share for this and next fiscal year on one basis; None unless it has both."""
+def _years(tk, basis: str | None) -> dict:
+    """Analysts' average profit per share for this and next fiscal year on one basis, and how many forecast each."""
     e = tk.get_earnings_estimate(methodology=basis)
-    if e is None or not {"avg", "numberOfAnalysts", "currency"} <= set(e) or not {"0y", "+1y"} <= set(e.index):
-        return None
-    e0, e1 = (_num(e.at[p, "avg"]) for p in ("0y", "+1y"))
-    return None if None in (e0, e1) else {"eps0": e0, "eps1": e1, "eps_ccy": e.at["0y", "currency"], "basis": basis,
-                                          "n": int(_num(e.at["+1y", "numberOfAnalysts"]) or 0)}
+    at = lambda year, col: e.at[year, col] if e is not None and col in e and year in e.index else None
+    return {"eps0": _num(at("0y", "avg")), "eps1": _num(at("+1y", "avg")), "eps_ccy": at("0y", "currency"),
+            "n0": int(_num(at("0y", "numberOfAnalysts")) or 0), "n": int(_num(at("+1y", "numberOfAnalysts")) or 0),
+            "basis": basis}
 
 
 def _forecast(tk) -> dict:
-    """The forecast most analysts follow, before ("normalized") or after ("gaap") one-off items, and next year's
-    growth before them where known: Alphabet's profit after them swings with the companies it has invested in.
-    Yahoo's usual table comes last, as it can switch basis between the two years: Palo Alto's profit halves there."""
-    plain, gaap = _both_years(tk, "normalized"), _both_years(tk, "gaap")
-    best = max((f for f in (plain, gaap) if f), key=lambda f: f["n"], default=None) or _both_years(tk, None)
-    if not best:
-        return dict.fromkeys(("eps0", "eps1", "eps_ccy", "basis", "up")) | {"n": 0}
-    e0, e1 = ((plain or best)[k] for k in ("eps0", "eps1"))
+    """The forecast most analysts follow, before ("normalized") or after ("gaap") one-off items. Yahoo's usual table
+    is for stocks that have neither: it can switch basis between the two years, and Palo Alto's profit halves there.
+    `up` is next year's growth, before one-off items where known: Alphabet's profit after them swings with the
+    companies it has invested in."""
+    plain, gaap = _years(tk, "normalized"), _years(tk, "gaap")
+    best = max(plain, gaap, key=lambda f: f["n0"])
+    if not best["n0"]:
+        best = _years(tk, None)
+    e0, e1 = next(((f["eps0"], f["eps1"]) for f in (plain, best) if None not in (f["eps0"], f["eps1"])), (0, 0))
     return best | {"up": round(e1 / e0 - 1, 3) if e0 > 0 else None}
 
 
@@ -120,13 +121,18 @@ def _fetch(ticker: str) -> dict:
 
 
 def _rates(currencies: set[str]) -> dict[str, float]:
-    """Units of each currency per US dollar."""
-    import yfinance as yf
-    out, ask = {"USD": 1.0}, sorted(currencies - {"USD"})
-    if ask:
-        close = yf.download([f"{c}=X" for c in ask], period="5d", progress=False)["Close"].ffill()
-        out |= {c: float(close[f"{c}=X"].iloc[-1]) for c in ask if f"{c}=X" in close}
-    return {c: v for c, v in out.items() if v > 0}
+    """Units of each currency per US dollar; one that cannot be had is left out. Asked for one at a time, as
+    yfinance's own threads can lock each other out of its cache."""
+    out = {"USD": 1.0}
+    for c in sorted(currencies - {"USD"}):
+        try:
+            rate = float(data._download([f"{c}=X"], "5d")["Close"][f"{c}=X"].dropna().iloc[-1])
+        except Exception as e:
+            print(f"::warning::no exchange rate for {c}: {e}")
+            continue
+        if rate > 0:
+            out[c] = rate
+    return out
 
 
 def row(raw: dict, rates: dict[str, float], today: date) -> dict:
@@ -174,8 +180,8 @@ def update(now: datetime | None = None, fetch=_fetch, rates=_rates) -> int:
     if len(raw) * 2 < len(due):            # Yahoo is refusing: keep what is there and ask again next run
         first = next((str(r) for r in got.values() if not isinstance(r, dict)), "no exchange rates")
         raise RuntimeError(f"no answer for {len(due) - len(raw)} of {len(due)} stocks, e.g. {first}")
-    for t in due:                          # one that fails alone keeps its old figures until tomorrow
-        rows[t] = row(raw[t], fx, today) if t in raw else rows.get(t, {"why": "none"}) | {"day": today.isoformat(), "v": VERSION}
+    for t in due:       # one that fails alone keeps its old figures until tomorrow; older kinds are asked for again
+        rows[t] = row(raw[t], fx, today) if t in raw else rows.get(t, {"why": "none"}) | {"day": today.isoformat()}
         rows[t]["theme"] = themes[t]
         if t in PAPER_PROFIT:
             rows[t]["why"] = "paper"
