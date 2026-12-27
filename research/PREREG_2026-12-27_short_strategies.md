@@ -95,3 +95,42 @@ Reported but not judged: worst fall, result at double cost, share of the pot inv
 and S3 the result when traded at the very close that gives the signal.
 
 Not tested: holding the S&P 500 only overnight. Two trades a day at 0.05% each cost about 22% a year.
+
+## Result (appended 2026-12-27 after both runs; rules above unchanged)
+**No rule passed both periods. Nothing is added to the system.**
+
+Development:
+
+| rule | a year, after costs | worst fall | t | holding instead, a year | at double cost | |
+|---|---|---|---|---|---|---|
+| C1 | +8.1% | -80% | 0.86 | Bitcoin +45.2%, S&P 500 +9.8% | +0.2% | fail |
+| C2 | -52.5% | -96% | -2.71 | Bitcoin +45.2%, S&P 500 +9.8% | -59.7% | fail |
+| C3 | +65.2% | -50% | 2.86 | Bitcoin +45.2%, S&P 500 +9.8% | +60.5% | **pass** |
+| C4 | -16.8% | -55% | -1.14 | Bitcoin +45.2%, S&P 500 +9.8% | -21.2% | fail |
+| C5 | +30.1% | -41% | 1.92 | Bitcoin +45.2%, S&P 500 +9.8% | +26.0% | fail |
+| C6 | +29.5% | -54% | 1.46 | Bitcoin +45.2%, S&P 500 +9.8% | +25.6% | fail |
+| C7 | -1.5% | -64% | -2.17 | Bitcoin +45.2%, S&P 500 +9.8% | -9.1% | fail |
+| S1 | +2.0% | -21% | 0.32 | S&P 500 +8.5% | +0.8% | fail |
+| S2 | +9.1% | -16% | 4.67 | S&P 500 +8.5% | +8.0% | **pass** |
+| S3 | +2.7% | -7% | 2.92 | S&P 500 +8.5% | +2.2% | fail |
+| S4 | +22.0% | -61% | 1.04 | the 20 stocks +20.1%, S&P 500 +8.5% | +21.1% | fail |
+
+Locked period, C3 and S2 only, run once:
+
+| rule | a year, after costs | worst fall | t | holding instead, a year | at double cost | |
+|---|---|---|---|---|---|---|
+| C3 | +8.7% | -48% | 1.35 | Bitcoin +38.9%, S&P 500 +19.4% | +5.9% | **fail** |
+| S2 | +4.6% | -18% | 0.00 | S&P 500 +13.2% | +3.5% | **fail** |
+
+- **C3 (crypto breakout)** made 65% a year in 2019 to 2022 and 9% a year from 2023. By year since then: +55%,
+  +7%, -15%, 0%. Holding Bitcoin or the S&P 500 made more, and the pot still fell by almost half.
+- **S2 (double 7s)** had a clear edge up to 2009 and none since. The rule was published in 2008. Trading at the
+  very close that gives the signal does not rescue it (5.3% a year against 13.2% for holding).
+- **C7 (grid bot)** sold early in every rally and held everything on the way down: it lost money while
+  Bitcoin made 45% a year.
+- S3 met the skill mark in development (t 2.92) but is invested 6% of the time, so it earned less than holding
+  and its locked period was not opened.
+
+A second program, written separately, gave the same yearly return and worst fall for the crypto rules, the same
+yearly return for the stock rules, and the same t for C3, S1, S3 and S4 (S2: 4.64 against 4.67, as it started a
+day later). Numbers: `research/results_2026-12-27.json`.

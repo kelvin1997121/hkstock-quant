@@ -1,0 +1,213 @@
+{
+ "dev": {
+  "C1": {
+   "year": 8.1,
+   "worst": -80.5,
+   "t": 0.86,
+   "skill": 26.3,
+   "beat": {
+    "比特幣": 45.2,
+    "標普": 9.8
+   },
+   "pass": false,
+   "double_cost": 0.2,
+   "invested": 81,
+   "traded": 38.1,
+   "from": "2019-04-01",
+   "to": "2022-12-31"
+  },
+  "C2": {
+   "year": -52.5,
+   "worst": -96.2,
+   "t": -2.71,
+   "skill": -53.9,
+   "beat": {
+    "比特幣": 45.2,
+    "標普": 9.8
+   },
+   "pass": false,
+   "double_cost": -59.7,
+   "invested": 100,
+   "traded": 81.6,
+   "from": "2019-04-01",
+   "to": "2022-12-31"
+  },
+  "C3": {
+   "year": 65.2,
+   "worst": -49.5,
+   "t": 2.86,
+   "skill": 50.1,
+   "beat": {
+    "比特幣": 45.2,
+    "標普": 9.8
+   },
+   "pass": true,
+   "double_cost": 60.5,
+   "invested": 39,
+   "traded": 14.8,
+   "from": "2019-04-01",
+   "to": "2022-12-31"
+  },
+  "C4": {
+   "year": -16.8,
+   "worst": -55.3,
+   "t": -1.14,
+   "skill": -17.7,
+   "beat": {
+    "比特幣": 45.2,
+    "標普": 9.8
+   },
+   "pass": false,
+   "double_cost": -21.2,
+   "invested": 17,
+   "traded": 27.1,
+   "from": "2019-04-01",
+   "to": "2022-12-31"
+  },
+  "C5": {
+   "year": 30.1,
+   "worst": -41.1,
+   "t": 1.92,
+   "skill": 26.5,
+   "beat": {
+    "比特幣": 45.2,
+    "標普": 9.8
+   },
+   "pass": false,
+   "double_cost": 26.0,
+   "invested": 11,
+   "traded": 16.3,
+   "from": "2019-04-01",
+   "to": "2022-12-31"
+  },
+  "C6": {
+   "year": 29.5,
+   "worst": -54.5,
+   "t": 1.46,
+   "skill": 24.5,
+   "beat": {
+    "比特幣": 45.2,
+    "標普": 9.8
+   },
+   "pass": false,
+   "double_cost": 25.6,
+   "invested": 51,
+   "traded": 15.5,
+   "from": "2019-04-01",
+   "to": "2022-12-31"
+  },
+  "C7": {
+   "year": -1.5,
+   "worst": -64.1,
+   "t": -2.17,
+   "skill": -27.4,
+   "beat": {
+    "比特幣": 45.2,
+    "標普": 9.8
+   },
+   "pass": false,
+   "double_cost": -9.1,
+   "invested": 46,
+   "traded": 75.7,
+   "from": "2019-04-01",
+   "to": "2022-12-31"
+  },
+  "S1": {
+   "year": 2.0,
+   "worst": -21.3,
+   "t": 0.32,
+   "skill": 0.5,
+   "beat": {
+    "標普": 8.5
+   },
+   "pass": false,
+   "double_cost": 0.8,
+   "invested": 19,
+   "traded": 24.0,
+   "from": "1990-10-16",
+   "to": "2009-12-31"
+  },
+  "S2": {
+   "year": 9.1,
+   "worst": -15.6,
+   "t": 4.67,
+   "skill": 7.2,
+   "beat": {
+    "標普": 8.5
+   },
+   "pass": true,
+   "double_cost": 8.0,
+   "invested": 29,
+   "traded": 20.3,
+   "from": "1990-10-16",
+   "to": "2009-12-31",
+   "same_close": 7.7
+  },
+  "S3": {
+   "year": 2.7,
+   "worst": -6.7,
+   "t": 2.92,
+   "skill": 2.3,
+   "beat": {
+    "標普": 8.5
+   },
+   "pass": false,
+   "double_cost": 2.2,
+   "invested": 6,
+   "traded": 8.6,
+   "from": "1990-10-16",
+   "to": "2009-12-31",
+   "same_close": 2.6
+  },
+  "S4": {
+   "year": 22.0,
+   "worst": -61.1,
+   "t": 1.04,
+   "skill": 3.7,
+   "beat": {
+    "20 隻平均": 20.1,
+    "標普": 8.5
+   },
+   "pass": false,
+   "double_cost": 21.1,
+   "invested": 100,
+   "traded": 7.5,
+   "from": "1990-10-16",
+   "to": "2009-12-31"
+  }
+ },
+ "locked": {
+  "C3": {
+   "year": 8.7,
+   "worst": -47.5,
+   "t": 1.35,
+   "skill": 18.3,
+   "beat": {
+    "比特幣": 38.9,
+    "標普": 19.4
+   },
+   "pass": false,
+   "double_cost": 5.9,
+   "invested": 35,
+   "traded": 15.5,
+   "from": "2023-01-02",
+   "to": "2026-11-30"
+  },
+  "S2": {
+   "year": 4.6,
+   "worst": -17.7,
+   "t": 0.0,
+   "skill": 0.0,
+   "beat": {
+    "標普": 13.2
+   },
+   "pass": false,
+   "double_cost": 3.5,
+   "invested": 32,
+   "traded": 21.1,
+   "from": "2010-01-04",
+   "to": "2026-12-24",
+   "same_close": 5.3
+  }
+ }
+}
