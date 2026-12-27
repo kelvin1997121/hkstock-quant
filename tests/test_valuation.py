@@ -93,6 +93,9 @@ def test_one_failure_keeps_yesterdays_figures_and_an_outage_changes_nothing(view
     v.update(NOW + timedelta(days=1), one_fails, lambda c: FX)
     got, before = stocks(view), view.read_text(encoding="utf-8")
     assert got["NVDA"]["pe"] == 20.0 and got["AMD"]["pe"] == 40.0
+    assert got["NVDA"]["day"] == NOW.date().isoformat()
+    assert got["NVDA"]["attempt_status"] == "fetch_failed"
+    assert got["NVDA"]["last_attempt_day"] == (NOW + timedelta(days=1)).date().isoformat()
     assert v.update(NOW + timedelta(days=1, hours=1), one_fails, lambda c: FX) == 0      # not asked again today
     def refused(t):
         raise OSError("too many requests")
@@ -190,3 +193,103 @@ def test_new_kind_of_figures_refreshes_every_stock_the_same_day(view, monkeypatc
         return raw()
     assert v.update(NOW, one_fails, lambda c: FX) == pool - 1
     assert v.update(NOW, lambda t: raw(), lambda c: FX) == 1             # its figures are still the old kind
+
+def test_receipt_distinguishes_fetch_and_conversion_attempts(view, monkeypatch):
+    monkeypatch.setattr(v, "BATCH", 200)
+    d1 = NOW + timedelta(days=1)
+    clock = lambda day: lambda: day + timedelta(seconds=7)
+    v.update(NOW, lambda _: raw(), lambda _: FX, receipt_clock=clock(NOW))
+    before = stocks(view)["NVDA"].copy()
+    assert before["received_at"] == (NOW + timedelta(seconds=7)).isoformat()
+    assert before["last_attempt_day"] == NOW.date().isoformat()
+    assert before["attempt_status"] == "received"
+
+    def missing_fx(t):
+        return raw(eps_ccy="EUR") if t == "NVDA" else raw(price=200.0)
+
+    v.update(d1, missing_fx, lambda _: FX, receipt_clock=clock(d1))
+    after = stocks(view)["NVDA"]
+    assert all(after[k] == before[k] for k in ("day", "eps", "pe", "up", "target", "received_at"))
+    assert after["last_attempt_day"] == d1.date().isoformat() and after["attempt_status"] == "fx_unavailable"
+    assert stocks(view)["AMD"]["received_at"] == (d1 + timedelta(seconds=7)).isoformat()
+    assert v.update(d1 + timedelta(hours=1), missing_fx, lambda _: FX, receipt_clock=clock(d1)) == 0
+    d2 = d1 + timedelta(days=1)
+    v.update(d2, lambda _: raw(price=300.0), lambda _: FX, receipt_clock=clock(d2))
+    assert stocks(view)["NVDA"]["received_at"] == (d2 + timedelta(seconds=7)).isoformat()
+    assert stocks(view)["NVDA"]["attempt_status"] == "received"
+
+
+def test_legacy_schema_does_not_invent_receipt_and_retries_old_version(view, monkeypatch):
+    monkeypatch.setattr(v, "BATCH", 200)
+    v.update(NOW, lambda _: raw(), lambda _: FX, receipt_clock=lambda: NOW)
+    old = json.loads(view.read_text(encoding="utf-8"))
+    # Simulate an old disk snapshot with ambiguous dates. Not a real past receipt.
+    for r in old["stocks"].values():
+        r["v"] = v.VERSION - 1
+        for k in ("received_at", "last_attempt_day", "attempt_v", "attempt_status"):
+            r.pop(k)
+    view.write_text(json.dumps(old), encoding="utf-8")
+    old_nvda = old["stocks"]["NVDA"]
+    def fail(t):
+        if t == "NVDA":
+            raise OSError("mock failure")
+        return raw(price=200.0)
+    d1 = NOW + timedelta(days=1)
+    v.update(d1, fail, lambda _: FX, receipt_clock=lambda: d1)
+    row = stocks(view)["NVDA"]
+    assert "received_at" not in row
+    assert row["day"] == old_nvda["day"] and row["pe"] == old_nvda["pe"]
+    assert row["v"] == v.VERSION - 1 and row["attempt_v"] == v.VERSION
+    assert row["attempt_status"] == "fetch_failed" and row["last_attempt_day"] == d1.date().isoformat()
+    assert v.update(d1, lambda _: raw(), lambda _: FX, receipt_clock=lambda: d1 + timedelta(seconds=20)) == 1
+    assert stocks(view)["NVDA"]["received_at"] == (d1 + timedelta(seconds=20)).isoformat()
+
+
+@pytest.mark.parametrize("change, rates", [
+    ({"price": float("nan")}, FX), ({"price": float("inf")}, FX),
+    ({"price": 0}, FX), ({"price": -1}, FX),
+    ({"eps0": float("nan")}, FX), ({"eps0": float("inf")}, FX),
+    ({"eps0": 0.00001, "eps1": 0.00001, "pe_past": None}, FX),
+    ({"ccy": "HKD"}, FX | {"HKD": float("inf")}),
+    ({"ccy": "HKD"}, FX | {"HKD": 0}),
+    ({"ccy": "HKD"}, FX | {"HKD": float("nan")}),
+    ({"year_end": "bogus"}, FX),
+])
+def test_invalid_or_zero_rounded_inputs_do_not_produce_valuation(change, rates):
+    row = v.row(raw(**change), rates, NOW.date())
+    assert row["why"] == "none"
+    assert "eps" not in row and "pe" not in row
+    json.dumps(row, allow_nan=False)
+
+
+def test_turnaround_still_allowed_and_optional_nonfinite_fields_sanitised():
+    row = v.row(raw(eps0=-0.5, eps1=4.0, target=float("nan"), up=float("inf")), FX, NOW.date())
+    assert "why" not in row
+    assert row["target"] is None and row["up"] is None
+    json.dumps(row, allow_nan=False)
+
+
+def test_invalid_downloaded_fx_is_not_used(monkeypatch):
+    monkeypatch.setattr(v.data, "_download", lambda tickers, period:
+                        pd.DataFrame({("Close", tickers[0]): [float("inf")]}))
+    assert v._rates({"HKD", "USD"}) == {"USD": 1.0}
+
+def test_both_display_cards_update_together_from_main_without_market_pipeline(view, monkeypatch, tmp_path):
+    from datetime import timezone
+    from hkstock import __main__ as run, sentiment
+    from tests.test_sentiment import payload
+
+    monkeypatch.setattr(v, "BATCH", 200)
+    sentiment_view = tmp_path / "sentiment.json"
+    monkeypatch.setattr(sentiment, "VIEW", sentiment_view)
+    monkeypatch.setattr(run.data, "is_active", lambda _: False)
+    def should_not_run(*args, **kw):
+        raise AssertionError("offline display-card fixture must not run live pipeline")
+    monkeypatch.setattr(run.pipeline, "run", should_not_run)
+    valuation_update, sentiment_update = v.update, sentiment.update
+    monkeypatch.setattr(v, "update", lambda: valuation_update(NOW, lambda _: raw(), lambda _: FX, receipt_clock=lambda: NOW))
+    monkeypatch.setattr(sentiment, "update", lambda: sentiment_update(
+        datetime(2026, 12, 24, 18, 15, tzinfo=timezone.utc), lambda: payload("2026-12-24")))
+    run.main(["--market", "auto"])
+    assert stocks(view)["NVDA"]["received_at"] == NOW.isoformat()
+    assert json.loads(sentiment_view.read_text())["asof"] == "2026-12-24"

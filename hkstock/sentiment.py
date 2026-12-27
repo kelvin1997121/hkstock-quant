@@ -42,7 +42,8 @@ def last_session(now: datetime) -> str:
     """Date of the latest US session that has closed."""
     ny = now.astimezone(ZoneInfo("America/New_York"))
     day = ny.date()
-    if ny.hour * 100 + ny.minute < 1615:
+    close = market_days.close_hour("us", market_days.is_early_close("us", day)) * 100 + 15
+    if ny.hour * 100 + ny.minute < close:
         day -= timedelta(days=1)
     while day.weekday() >= 5 or market_days.is_holiday("us", day):
         day -= timedelta(days=1)
@@ -86,9 +87,13 @@ def update(now: datetime | None = None, fetch=_fetch) -> bool:
     """Refresh docs/sentiment.json when a US session has closed since the last reading. True if it changed."""
     now = now or now_hkt()
     old = json.loads(VIEW.read_text(encoding="utf-8")) if VIEW.exists() else {}
-    if old.get("asof", "") >= last_session(now):
+    latest = last_session(now)
+    if old.get("asof", "") >= latest:
         return False
     new = summarise(fetch())
+    asof = datetime.strptime(new["asof"], "%Y-%m-%d").date()
+    if new["asof"] > latest or asof.weekday() >= 5 or market_days.is_holiday("us", asof):
+        raise ValueError("sentiment source is not a completed US trading session")
     if new["asof"] <= old.get("asof", ""):       # the copy has not been refreshed yet
         return False
     new = {"updated": now.strftime("%Y-%m-%d %H:%M"), **new}

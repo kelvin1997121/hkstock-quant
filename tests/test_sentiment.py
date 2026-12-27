@@ -104,3 +104,43 @@ def test_a_failing_card_never_stops_the_analysis(monkeypatch, capsys):
     monkeypatch.setattr(run.valuation, "update", lambda: done.append(1))
     run.main(["--market", "auto"])
     assert done and "::warning::hkstock.sentiment not updated" in capsys.readouterr().out
+
+@pytest.mark.parametrize("utc, session", [
+    ("2026-12-24T18:14", "2026-12-23"),
+    ("2026-12-24T18:15", "2026-12-24"),
+    ("2026-11-27T18:14", "2026-11-25"),
+    ("2026-11-27T18:15", "2026-11-27"),
+    ("2026-12-28T21:14", "2026-12-24"),
+    ("2026-12-28T21:15", "2026-12-28"),
+])
+def test_session_close_plus_existing_buffer(utc, session):
+    assert s.last_session(datetime.fromisoformat(utc).replace(tzinfo=UTC)) == session
+
+
+@pytest.mark.parametrize("utc,last", [
+    ("2026-12-24T19:00", "2026-12-25"),  # future holiday
+    ("2026-12-28T22:00", "2026-12-25"),  # past holiday
+    ("2026-12-28T22:00", "2026-12-27"),  # past weekend
+    ("2026-12-28T22:00", "2026-12-29"),  # future trading day
+])
+def test_refuse_future_and_nontrading_session_without_overwriting(view, utc, last):
+    assert s.update(datetime(2026, 12, 23, 23, 30, tzinfo=UTC), lambda: payload("2026-12-23"))
+    before = view.read_text()
+    p = payload(last)
+    # The synthetic business-date fixture omits weekends, so explicitly append
+    # the suspect provider observation on the targeted calendar date.
+    target = datetime.fromisoformat(last).replace(tzinfo=UTC).timestamp() * 1000
+    vix = p["market_volatility_vix"]["data"]
+    if vix[-1]["x"] != target:
+        vix.append(dict(vix[-1], x=target))
+    assert s.summarise(p)["asof"] == last
+    with pytest.raises(ValueError):
+        s.update(datetime.fromisoformat(utc).replace(tzinfo=UTC), lambda: p)
+    assert view.read_text() == before
+
+
+def test_accept_valid_half_day_after_buffer(view):
+    assert s.update(datetime(2026, 12, 23, 23, 30, tzinfo=UTC), lambda: payload("2026-12-23"))
+    assert not s.update(datetime(2026, 12, 24, 18, 14, tzinfo=UTC), lambda: payload("2026-12-24"))
+    assert s.update(datetime(2026, 12, 24, 18, 15, tzinfo=UTC), lambda: payload("2026-12-24"))
+    assert json.loads(view.read_text())["asof"] == "2026-12-24"
