@@ -102,8 +102,9 @@ def test_a_failing_card_never_stops_the_analysis(monkeypatch, capsys):
     monkeypatch.setattr(run.data, "is_active", lambda m: False)
     monkeypatch.setattr(run.sentiment, "update", lambda: 1 / 0)
     monkeypatch.setattr(run.valuation, "update", lambda: done.append(1))
+    monkeypatch.setattr(run.crypto_pot, "update", lambda: done.append(2))
     run.main(["--market", "auto"])
-    assert done and "::warning::hkstock.sentiment not updated" in capsys.readouterr().out
+    assert done == [1, 2] and "::warning::hkstock.sentiment not updated" in capsys.readouterr().out
 
 @pytest.mark.parametrize("utc, session", [
     ("2026-12-24T18:14", "2026-12-23"),

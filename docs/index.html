@@ -300,6 +300,24 @@ button.tbtn{background:var(--chip);color:var(--ink);border:1px solid var(--borde
       <details style="margin-top:8px" id="potskipbox" hidden><summary class="sub" id="potskipn"></summary><div class="sub" id="potskip"></div></details>
       <details style="margin-top:8px"><summary class="sub">小倉規則</summary><div class="sub" id="potrules"></div></details>
     </div>
+    <div class="card" id="coincard" hidden>
+      <h2>加密貨幣倉 <span class="badge">虛擬,唔係真錢</span></h2>
+      <div class="sub">比特幣同以太幣各一半,收市價企喺 200 日平均線上先揸,跌穿就沽。用 Binance 真實價錢同收費計,唔會落任何真單。<span id="coinupd"></span></div>
+      <div class="hsum" id="coinsum"></div>
+      <div class="note" id="coinnote"></div>
+      <div class="scroll" style="margin-top:8px"><table id="cointab"></table></div>
+      <div id="coinline" style="margin-top:10px" hidden>
+        <div class="legend"><span><i style="background:var(--s1)"></i>加密貨幣倉</span><span><i style="background:var(--s2)"></i>一直揸住兩隻</span></div>
+        <div id="coinchart"></div>
+      </div>
+      <div style="margin-top:10px">
+        <div class="sub"><b>同 200 日線相差</b>(喺虛線上面先揸)</div>
+        <div class="legend"><span><i style="background:var(--s1)"></i>比特幣</span><span><i style="background:var(--s2)"></i>以太幣</span></div>
+        <div id="coingap"></div>
+      </div>
+      <div class="scroll" style="margin-top:8px"><table id="cointr"></table></div>
+      <details style="margin-top:8px"><summary class="sub">規則同以往成績</summary><div class="sub" id="coinrules"></div><div class="sub" style="margin-top:6px" id="coinpast"></div></details>
+    </div>
     <div class="card">
       <h2>Claude 策略筆記 <span class="badge" id="pplant"></span></h2>
       <div class="stale" id="pstale" role="status" hidden></div>
@@ -371,14 +389,15 @@ $("theme").onclick = () => {
   document.documentElement.dataset.theme = nxt; try { localStorage.setItem("theme", nxt); } catch(e){}
 };
 
-function lineChart(el, dates, s1, s2, name, n2 = "50天線", tick = d => d.slice(2, 7)){
+function lineChart(el, dates, s1, s2, name, n2 = "50天線", tick = d => d.slice(2, 7), unit = "", mark = null){
   const W = el.clientWidth || 600, H = 220, L = 46, R = 8, T = 8, B = 22;
   const vals = s1.concat(s2.filter(v => v!=null));
   let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi-lo)*0.06; lo -= pad; hi += pad;
   const x = i => L + i*(W-L-R)/(dates.length-1), y = v => T + (hi-v)*(H-T-B)/(hi-lo);
   const path = s => s.map((v,i) => v==null ? "" : `${i && s[i-1]!=null ? "L":"M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
   let g = "";
-  for (let k=0;k<=4;k++){ const v = lo + (hi-lo)*k/4; g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v).toLocaleString()}</text>`; }
+  for (let k=0;k<=4;k++){ const v = lo + (hi-lo)*k/4; g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v).toLocaleString()}${unit}</text>`; }
+  if (mark != null) g += `<line x1="${L}" x2="${W-R}" y1="${y(mark)}" y2="${y(mark)}" stroke="var(--ink2)" stroke-dasharray="5 4"/>`;
   for (let k=0;k<dates.length;k+=Math.ceil(dates.length/5)) g += `<text x="${x(k)}" y="${H-6}" text-anchor="middle">${tick(dates[k])}</text>`;
   el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="${name}走勢及${n2}">${g}
     <path d="${path(s2)}" fill="none" stroke="var(--s2)" stroke-width="2"/>
@@ -389,7 +408,7 @@ function lineChart(el, dates, s1, s2, name, n2 = "50天線", tick = d => d.slice
   const svg = el.querySelector("svg"), xh = svg.querySelector("#xh"), xd = svg.querySelector("#xd");
   svg.onmousemove = e => { const r = svg.getBoundingClientRect(); const i = Math.max(0, Math.min(dates.length-1, Math.round((e.clientX-r.left-L)/(W-L-R)*(dates.length-1))));
     xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.style.display=""; xd.setAttribute("cx", x(i)); xd.setAttribute("cy", y(s1[i])); xd.style.display="";
-    showTip(e, `<b>${dates[i]}</b><br>${name} ${num(s1[i],0)}<br>${n2} ${num(s2[i],0)}`); };
+    showTip(e, `<b>${dates[i]}</b><br>${name} ${num(s1[i],0)}${unit}<br>${n2} ${num(s2[i],0)}${unit}`); };
   svg.onmouseleave = () => { xh.style.display="none"; xd.style.display="none"; hideTip(); };
 }
 
@@ -991,6 +1010,43 @@ function renderPot(){
   $("potrules").textContent = p.rules;
 }
 
+// the virtual pot that holds Bitcoin and Ether only above their 200-day averages (hkstock/crypto_pot.py)
+function renderCoins(){
+  const p = DATA.coins; if (!p) return;
+  const n = p.trades.length, h = p.history, res = p.result, usd = v => num(v, v < 10000 ? 2 : 0);
+  $("coincard").hidden = false;
+  $("coinupd").textContent = `價錢到 ${p.asof}。`;
+  $("coinsum").innerHTML = `<div>資產(港元)<b>${num(p.equity, 0)}</b></div>
+    <div>回報<b class="${cls(p.ret)}">${pct(p.ret, 2)}</b></div>
+    <div>一直揸住兩隻<b class="${cls(p.hold_ret)}">${pct(p.hold_ret, 2)}</b></div>
+    <div>同日買 VOO<b class="${cls(p.voo_ret)}">${pct(p.voo_ret, 2)}</b></div>
+    <div>現金<b>${num(p.cash, 0)}</b></div>
+    <div>已平倉<b>${n} 單${n ? ` · 賺 ${p.trades.filter(t => t.pnl_hkd > 0).length} 單` : ""}</b></div>
+    <div>累計費用<b>${num(p.fees, 0)}</b></div>`;
+  const state = c => c.held ? (c.above ? ["揸緊", "pos"] : ["跌穿,沽出", "wrn"]) : c.above ? ["升穿,買入", "wrn"] : ["現金", ""];
+  $("coinnote").innerHTML = [
+    Date.now() - new Date(p.asof + "T00:00:00Z") > 5 * 864e5 ? `<b class="wrn">⚠ 價錢停咗喺 ${esc(p.asof)},未跟到最新。</b>` : "",
+    res ? `<b class="${res.passed ? "pos" : "neg"}">一年成績:${res.passed ? "合格" : "唔合格"}。</b>加密貨幣倉 ${num(res.pot, 0)},同日買 VOO ${num(res.voo, 0)} 港元。` : "",
+    h.length ? "" : `<b>${esc(p.start)} 朝早 8 點開始計。</b>`,
+    p.coins.some(c => c.held || c.above) ? "" : "兩隻都喺 200 日線下面,所以全部係現金,升返上去先會買,可能要等好耐。",
+    res ? "" : `${esc(p.review)} 睇成績:賺多過 VOO 先算合格。一年分唔清係有用定好彩,合格都只會繼續模擬。`,
+  ].filter(Boolean).join("<br>");
+  const any = p.coins.some(c => c.held);
+  $("cointab").innerHTML = `<tr><th>幣</th><th>而家</th>${any ? "<th>盈虧</th>" : ""}<th>同線相差</th><th>收市價</th></tr>` +
+    p.coins.map(c => { const [t, k] = state(c);
+      return `<tr><td>${esc(c.name)}</td><td class="${k}">${t}<div class="sub">${esc((c.held ? c.opened : c.since).slice(2))} ${c.held ? "買" : "起"}</div></td>
+      ${any ? `<td class="${cls(c.pnl_pct)}">${c.held ? `${num(c.pnl_hkd, 0)}<div class="sub">${pct(c.pnl_pct)}</div>` : "–"}</td>` : ""}<td class="${cls(c.gap)}">${pct(c.gap)}</td>
+      <td>US$${usd(c.close)}<div class="sub">線 ${usd(c.average)}</div></td></tr>`; }).join("");
+  $("coinline").hidden = h.length < 2;
+  if (h.length >= 2) lineChart($("coinchart"), h.map(x => x[0]), h.map(x => x[1]), h.map(x => x[2]), "加密貨幣倉", "一直揸住兩隻", d => d.slice(5));
+  lineChart($("coingap"), p.gaps.map(x => x[0]), p.gaps.map(x => x[1]), p.gaps.map(x => x[2]), "比特幣", "以太幣", d => d.slice(2, 7), "%", 0);
+  $("cointr").innerHTML = n ? `<tr><th>已平倉</th><th>盈虧(港元)</th><th>買入 → 賣出(美元)</th><th>開倉 → 平倉</th></tr>` +
+    p.trades.map(t => `<tr><td>${esc(t.name)}</td><td class="${cls(t.pnl_pct)}">${num(t.pnl_hkd, 0)}(${pct(t.pnl_pct)})</td>
+      <td>${usd(t.entry)} → ${usd(t.exit)}</td><td>${esc(t.opened)} → ${esc(t.closed)}</td></tr>`).join("") : "";
+  $("coinrules").textContent = p.rules;
+  $("coinpast").textContent = p.past;
+}
+
 // numbers the system worked out itself, shown beside Claude's own wording
 const ap = (v, d = 1) => v == null ? "–" : (Math.abs(v) * 100).toFixed(d) + "%";
 // reward against risk once fees are paid: below 1, more than half the trades must win just to break even
@@ -1145,7 +1201,7 @@ function show(v){
   $("mainview").hidden = v === "hold" || v === "paper"; $("holdview").hidden = v !== "hold"; $("paperview").hidden = v !== "paper";
   if (v !== "hk" && v !== "us") $("stale").hidden = true;
   if (v === "hold") { $("upd").textContent = "持倉分析(用港股同美股最新數據)"; renderHoldings(); }
-  else if (v === "paper") { renderPaper(); renderPot(); applyLive(); }
+  else if (v === "paper") { renderPaper(); renderPot(); renderCoins(); applyLive(); }
   else if (DATA[v]) { render(DATA[v]); applyLive(); }
   else $("upd").textContent = "載入中…";
 }
@@ -1158,6 +1214,7 @@ const load = (k, f) => fetch(f + "?t=" + Date.now()).then(r => r.json()).then(d 
 load("hk", "data.json"); load("us", "us.json"); load("ai", "ai.json"); load("paper", "paper.json");
 fetch("maintenance.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(renderMaint).catch(() => {});
 fetch("paper_pot.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(d => { if (d) { DATA.pot = d; if (view === "paper") renderPot(); } }).catch(() => {});
+fetch("crypto_pot.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(d => { if (d) { DATA.coins = d; if (view === "paper") renderCoins(); } }).catch(() => {});
 fetch("sentiment.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(d => { if (d) { DATA.mood = d; if (DATA[view] && view.length === 2) renderMood(); } }).catch(() => {});
 fetch("valuation.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(d => { if (d) { DATA.val = d; if (view !== "paper") show(view); } }).catch(() => {});
 fetch("plans.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).then(d => { if (d) { DATA.plans = d; if (view === "paper") renderPlans(); } }).catch(() => {});

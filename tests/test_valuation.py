@@ -290,6 +290,7 @@ def test_both_display_cards_update_together_from_main_without_market_pipeline(vi
     monkeypatch.setattr(v, "update", lambda: valuation_update(NOW, lambda _: raw(), lambda _: FX, receipt_clock=lambda: NOW))
     monkeypatch.setattr(sentiment, "update", lambda: sentiment_update(
         datetime(2026, 12, 24, 18, 15, tzinfo=timezone.utc), lambda: payload("2026-12-24")))
+    monkeypatch.setattr(run.crypto_pot, "update", lambda: None)
     run.main(["--market", "auto"])
     assert stocks(view)["NVDA"]["received_at"] == NOW.isoformat()
     assert json.loads(sentiment_view.read_text())["asof"] == "2026-12-24"
