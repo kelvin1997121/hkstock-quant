@@ -499,15 +499,32 @@ function renderMood(){
 const NO_VALUE = {none: "冇足夠分析員預測", loss: "預測會蝕錢", odd: "預測同過往差太遠", paper: "盈利主要係手上比特幣嘅升跌"};
 const LEVEL_CLS = {"平": "pos", "貴": "wrn", "極貴": "neg"};
 // the yearly profit growth that makes this price return 10% a year; same sum as growth_asked() in Python
-function valueOf(t, price){
+// A retrieval receipt is not the publication date of the analysts' forecasts.
+function valuationReceipt(r){
+  const iso = r.received_at;
+  const date = typeof iso === "string" && /(?:Z|[+-]\d{2}:\d{2})$/.test(iso) ? new Date(iso) : null;
+  const receipt = date && Number.isFinite(date.getTime()) ? "估值資料接收(HKT): " +
+    new Intl.DateTimeFormat("en-GB", {timeZone:"Asia/Hong_Kong", dateStyle:"short", timeStyle:"short"}).format(date) +
+    "（唔等於分析員預測發佈日期）" : "估值資料接收時間未有可靠記錄";
+  const status = {fetch_failed:"本次讀取失敗，未更新估值資料",fx_unavailable:"本次匯率未齊，未更新估值資料"}[r.attempt_status];
+  return status ? receipt + " · " + status : receipt;
+}
+function valueOf(t, price, quote){
   const v = DATA.val, r = v && v.stocks[t]; if (!r) return null;
-  if (r.why || !(price > 0)) return {r, label: "計唔到", c: "", more: `(${NO_VALUE[r.why] || NO_VALUE.none})`};
-  const pe = price / r.eps, sold = Math.min(pe, v.market_pe), pay = v.payout[t.endsWith(".HK") ? "hk" : "us"];
+  const receipt = valuationReceipt(r);
+  const quoteValid = Number.isFinite(price) && price > 0 && !quote?.stale && !quote?.suspended;
+  const refused = why => ({r, receipt, quoteValid, label: "計唔到", c: "", more: `(${why})`});
+  if (!quoteValid) return refused("現價無效、未齊或停牌");
+  if (r.why) return refused(NO_VALUE[r.why] || NO_VALUE.none);
+  if (!(Number.isFinite(r.eps) && r.eps > 0)) return refused("盈利數字無效");
+  const pe = price / r.eps;
+  if (!(Number.isFinite(pe) && pe > 0)) return refused("預測 PE 無效");
+  const sold = Math.min(pe, v.market_pe), pay = v.payout[t.endsWith(".HK") ? "hk" : "us"];
   const c = v.curve, at = x => pay * x[1] + sold * x[2], i = c.findIndex(x => at(x) >= pe);
   const g = i < 0 ? c.at(-1)[0] : i === 0 ? c[0][0] : Math.round(c[i - 1][0] + (pe - at(c[i - 1])) / (at(c[i]) - at(c[i - 1])));
   const label = v.levels.find(l => l[0] == null || g <= l[0])[1], cyc = v.cyclical.includes(r.theme) || v.cyclical.includes(t);
   const ask = i < 0 ? `要盈利每年升 ${g}% 以上` : g > 0 ? `要盈利每年升 ${g}%` : g ? `盈利每年跌 ${-g}% 都夠` : "盈利唔使升";
-  return {r, g, pe, label, c: LEVEL_CLS[label] || "", cyc, over: i < 0, more: ` · ${ask} · 預測 PE ${num(pe, 1)}${cyc ? " · 週期股" : ""}`};
+  return {r, receipt, quoteValid, g, pe, label, c: LEVEL_CLS[label] || "", cyc, over: i < 0, more: ` · ${ask} · 預測 PE ${num(pe, 1)}${cyc ? " · 週期股" : ""}`};
 }
 function renderValues(d){
   const v = DATA.val; $("valcard").hidden = !v; if (!v) return;
@@ -518,15 +535,15 @@ function renderValues(d){
   sel.value = pick; sel.onchange = () => renderValues(d);
   const [a, b, c] = v.levels.map(l => l[0]);
   $("valscale").textContent = `${a}% 或以下「平」,${a}–${b}%「合理」,${b}–${c}%「貴」,${c}% 以上「極貴」`;
-  const rows = pools[pick][1].filter(t => d.stocks[t]).map(t => ({t, s: d.stocks[t], x: valueOf(t, d.stocks[t].close)})).filter(o => o.x)
+  const rows = pools[pick][1].filter(t => d.stocks[t]).map(t => ({t, s: d.stocks[t], x: valueOf(t, d.stocks[t].close, d.stocks[t])})).filter(o => o.x)
     .sort((p, q) => (p.x.g ?? 999) - (q.x.g ?? 999) || (p.x.pe ?? 0) - (q.x.pe ?? 0));
   const count = {}; rows.forEach(o => count[o.x.label] = (count[o.x.label] || 0) + 1);
   $("valsum").textContent = `${rows.length} 隻:` + ["平", "合理", "貴", "極貴", "計唔到"].filter(k => count[k]).map(k => `${k} ${count[k]}`).join(" · ");
   $("valtab").innerHTML = `<tr><th>股票</th><th>估值</th><th>要求增長</th><th>預測 PE</th><th>分析員估下年盈利</th><th>平均目標價</th></tr>` +
-    rows.map(({t, s, x}) => `<tr><td>${esc(s.name)} <span class="sub">${esc(t)}${x.cyc ? " · 週期" : ""}</span></td><td><b class="${x.c}">${x.label}</b></td>` +
+    rows.map(({t, s, x}) => `<tr><td>${esc(s.name)} <span class="sub">${esc(t)}${x.cyc ? " · 週期" : ""}</span></td><td><b class="${x.c}">${x.label}</b><div class="sub">${esc(x.receipt)}</div></td>` +
       (x.g == null ? `<td colspan="3" class="sub" style="text-align:left">${esc(x.more.slice(1, -1))}</td>`
         : `<td>${pct(x.g / 100, 0)}${x.over ? " 以上" : ""}</td><td>${num(x.pe, 1)}</td><td>${x.r.up == null ? "轉虧為盈" : x.r.up > 2 ? "+200% 以上" : pct(x.r.up, 0)}(${x.r.n} 人)</td>`) +
-      `<td>${x.r.target ? `${px(x.r.target)}(${pct(x.r.target / s.close - 1, 0)})` : "–"}</td></tr>`).join("");
+      `<td>${Number.isFinite(x.r.target) && x.r.target > 0 ? `${px(x.r.target)}${x.quoteValid ? `(${pct(x.r.target / s.close - 1, 0)})` : ""}` : "–"}</td></tr>`).join("");
 }
 
 const px = v => v==null ? "–" : num(v, v < 1 ? 3 : 2);
@@ -559,9 +576,9 @@ function planBlock(p, kind){
     <span>長線止蝕</span><b class="neg">${px(l.stop)}</b><span>目標</span><b class="pos">${px(l.target)}</b></div>`;
 }
 
-function pickCard(p, kind){
+function pickCard(p, kind, quote = p){
   PICK[p.ticker] = p;
-  const f = p.fund || {}, x = valueOf(p.ticker, p.close);
+  const f = p.fund || {}, x = valueOf(p.ticker, p.close, quote);
   const fund = [f.pe!=null?`PE ${f.pe}`:"", f.yield?`息率 ${f.yield}%`:"", f.pb!=null?`PB ${f.pb}`:""].filter(Boolean).join(" · ");
   const lv = kind==="short" ? `收 ${px(p.close)} · RSI ${Math.round(p.rsi)}`
                             : `收 ${px(p.close)} · 一年動力 ${pct(p.mom_12_1,0)} · 波幅 ${(p.vol60*100).toFixed(0)}%`;
@@ -570,7 +587,7 @@ function pickCard(p, kind){
     ${earnNote(p) ? `<div class="earn">${earnNote(p)}</div>` : ""}
     <div class="lv">${lv}</div>
     <div class="livepx" data-t="${esc(p.ticker)}" data-k="${kind}"></div>
-    <div class="lv">今日 <span class="${cls(p.ret1)}">${pct(p.ret1)}</span> · 5日 <span class="${cls(p.ret5)}">${pct(p.ret5)}</span> · 20日 <span class="${cls(p.ret20)}">${pct(p.ret20)}</span>${fund?"<br>"+fund:""}${x ? `<br>估值:<b class="${x.c}">${x.label}</b>${x.more}` : ""}</div>
+    <div class="lv">今日 <span class="${cls(p.ret1)}">${pct(p.ret1)}</span> · 5日 <span class="${cls(p.ret5)}">${pct(p.ret5)}</span> · 20日 <span class="${cls(p.ret20)}">${pct(p.ret20)}</span>${fund?"<br>"+fund:""}${x ? `<br>估值:<b class="${x.c}">${x.label}</b>${x.more}<div class="sub">${esc(x.receipt)}</div>` : ""}</div>
     ${planBlock(p, kind)}
     <ul>${(p.reasons||[]).map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>`;
 }
@@ -706,12 +723,12 @@ function render(d){
     if (ins.length && ins[0].stale) $("insider").insertAdjacentHTML("beforeend", `<tr><td colspan="5" class="sub">數據來源暫時連唔到,顯示 ${esc(ins[0].stale)} 嘅資料</td></tr>`);
   }
 
-  $("short").innerHTML = d.short.map(p => pickCard(p, "short")).join("");
+  $("short").innerHTML = d.short.map(p => pickCard(p, "short", d.stocks[p.ticker] || p)).join("");
   const tech = d.tech || [];
   $("techcard").hidden = !tech.length;
   $("techsub").textContent = `科技板塊(${(d.tech_themes || []).join("、")})入面短炒分最高嘅 ${tech.length} 隻,分數、買入區、止蝕同目標都同上面用同一套規則,所以可能同上面重複。分數低過 50 代表喺成個股票池屬中下游,只係科技股入面相對最強,唔等於值得買。`;
-  $("tech").innerHTML = tech.map(p => pickCard(p, "short")).join("");
-  $("long").innerHTML = d.long.map(p => pickCard(p, "long")).join("");
+  $("tech").innerHTML = tech.map(p => pickCard(p, "short", d.stocks[p.ticker] || p)).join("");
+  $("long").innerHTML = d.long.map(p => pickCard(p, "long", d.stocks[p.ticker] || p)).join("");
   $("sector").innerHTML = `<tr><th>板塊</th><th class="l">股票</th><th>短炒分</th><th>5日</th><th>20日</th><th>買入區</th><th>止蝕</th><th class="l">即時</th></tr>` +
     (d.sector_best || []).map(g => g.picks.map((p, i) => { PICK[p.ticker] = p; const s = p.plan.short;
       return `<tr>${i === 0 ? `<td rowspan="${g.picks.length}">${esc(g.theme)}<div class="sub">熱度 ${Math.round(g.heat)}</div></td>` : ""}
@@ -803,6 +820,8 @@ function holdingNotes(s, h){
   if (s.suspended) n.push(["wrn", "近 10 日冇成交(可能停牌),分析用最後成交價"]);
   if (s.stale) {
     n.push(["wrn", "本日成交數據未齊或冇成交，評分及買賣位暫不可用；請核對券商最新價"]);
+    const x = valueOf(h.ticker, s.close, s);
+    if (x) n.push([x.c, `估值:${x.label}${x.more} · ${x.receipt}`]);
     return n;
   }
   if (earnNote(s)) n.push(["wrn", earnNote(s)]);
@@ -814,8 +833,8 @@ function holdingNotes(s, h){
   if (s.plan.resistance && s.close >= s.plan.resistance * 0.98) n.push(["wrn", `接近20日高位阻力 ${px(s.plan.resistance)}`]);
   if (h.pl > 0.3) n.push(["wrn", `已賺 ${(h.pl*100).toFixed(0)}%,短線止蝕參考 ${px(sp.stop)} 可用嚟保住利潤`]);
   if (h.pl < -0.2) n.push(["neg", `已蝕 ${(-h.pl*100).toFixed(0)}%,值得重新檢查當初買入理由`]);
-  const x = valueOf(h.ticker, s.close);
-  if (x) n.push([x.c, `估值:${x.label}${x.more}`]);
+  const x = valueOf(h.ticker, s.close, s);
+  if (x) n.push([x.c, `估值:${x.label}${x.more} · ${x.receipt}`]);
   return n;
 }
 function renderHoldings(){
@@ -850,8 +869,8 @@ function renderHoldings(){
     ${risks.map(r => `<div class="note">${r}</div>`).join("")}
     <div class="scroll" style="margin-top:10px"><table><tr><th>股票</th><th>現價</th><th>成本</th><th>盈虧</th><th>佔比</th><th>短炒分</th><th>長揸分</th><th>支持 / 阻力</th><th>止蝕參考(短 / 長)</th><th class="l">數據提示</th></tr>` +
     out.map(o => { if (!o.s) return `<tr><td>${esc(o.h.raw)}</td><td colspan="9" class="l sub">未有數據:唔喺股票池,或者格式唔啱(代號 股數 成本)。</td></tr>`;
-      const s = o.s, h = o.h, x = valueOf(h.ticker, s.close);
-      return `<tr><td>${esc(s.name)} <span class="sub">${esc(h.ticker)}</span>${x ? `<div class="sub">估值 <b class="${x.c}">${x.label}</b></div>` : ""}</td><td>${px(s.close)} <span class="${cls(s.ret1)}">${pct(s.ret1)}</span></td><td>${px(h.cost)}</td>
+      const s = o.s, h = o.h, x = valueOf(h.ticker, s.close, s);
+      return `<tr><td>${esc(s.name)} <span class="sub">${esc(h.ticker)}</span>${x ? `<div class="sub">估值 <b class="${x.c}">${x.label}</b> · ${esc(x.receipt)}</div>` : ""}</td><td>${px(s.close)} <span class="${cls(s.ret1)}">${pct(s.ret1)}</span></td><td>${px(h.cost)}</td>
         <td class="${cls(h.pl)}">${pct(h.pl)}</td><td>${(o.val/tot*100).toFixed(0)}%</td><td>${s.short_score==null?"–":Math.round(s.short_score)}</td><td>${s.long_score==null?"–":Math.round(s.long_score)}</td>
         <td>${s.stale ? "–" : px(s.plan.support) + " / " + px(s.plan.resistance)}</td><td>${s.stale ? "–" : px(s.plan.short.stop) + " / " + px(s.plan.long.stop)}</td>
         <td class="l">${holdingNotes(s, h).map(([c,t]) => `<div class="${c}">${esc(t)}</div>`).join("") || "–"}</td></tr>`; }).join("") + `</table></div>

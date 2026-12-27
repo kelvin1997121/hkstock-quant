@@ -39,7 +39,7 @@ PAYOUT = {"hk": 0.40, "us": 0.60}
 MARKET_PE = 16.4
 LEVELS = [[3, "平"], [9, "合理"], [16, "貴"], [None, "極貴"]]      # growth asked for, % a year, up to
 BATCH, THREADS = 60, 4
-VERSION = 5               # raise it when what is stored per stock changes: every stock is then refreshed
+VERSION = 6               # raise it when what is stored per stock changes: every stock is then refreshed
 # profit swings with prices or demand here, so the P/E is lowest just before profit falls
 CYCLICAL = {"AI晶片", "半導體設備", "AI及半導體", "能源", "石油煤炭", "黃金礦業", "黃金及有色", "內房",
             "1919.HK", "0316.HK"}      # the two shipping lines; JD Logistics in the same sector delivers parcels
@@ -73,7 +73,7 @@ def next_12_months(this_year: float, next_year: float, year_end: date, today: da
 def _num(v) -> float | None:
     try:
         v = float(v)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
     return v if math.isfinite(v) else None
 
@@ -130,7 +130,7 @@ def _rates(currencies: set[str]) -> dict[str, float]:
         except Exception as e:
             print(f"::warning::no exchange rate for {c}: {e}")
             continue
-        if rate > 0:
+        if math.isfinite(rate) and rate > 0:
             out[c] = rate
     return out
 
@@ -138,15 +138,26 @@ def _rates(currencies: set[str]) -> dict[str, float]:
 def row(raw: dict, rates: dict[str, float], today: date) -> dict:
     """One stock as the page needs it. `why` is set when growth cannot be worked out."""
     out = {"day": today.isoformat(), "v": VERSION, "ccy": raw["ccy"], "eps_ccy": raw["eps_ccy"], "n": raw["n"],
-           "basis": raw["basis"], "target": raw["target"], "target_n": raw["target_n"]}
+           "basis": raw["basis"], "target": _num(raw["target"]), "target_n": raw["target_n"]}
     e0, e1, end = raw["eps0"], raw["eps1"], raw["year_end"]
     if None in (raw["price"], raw["ccy"], raw["eps_ccy"], e0, e1, end):
         return out | {"why": "none"}
-    eps = next_12_months(e0, e1, date.fromisoformat(end), today) * rates[raw["ccy"]] / rates[raw["eps_ccy"]]
+    price, e0, e1 = _num(raw["price"]), _num(e0), _num(e1)
+    quote_fx, eps_fx = _num(rates.get(raw["ccy"])), _num(rates.get(raw["eps_ccy"]))
+    if None in (price, e0, e1, quote_fx, eps_fx) or price <= 0 or quote_fx <= 0 or eps_fx <= 0:
+        return out | {"why": "none"}
+    try:
+        eps = next_12_months(e0, e1, date.fromisoformat(end), today) * quote_fx / eps_fx
+    except (ValueError, OverflowError, ZeroDivisionError):
+        return out | {"why": "none"}
+    if not math.isfinite(eps):
+        return out | {"why": "none"}
     if eps <= 0:
         return out | {"why": "loss"}
-    pe = raw["price"] / eps
-    out |= {"eps": round(eps, 4), "pe": round(pe, 1), "up": raw["up"]}
+    pe = price / eps
+    if not math.isfinite(pe) or round(eps, 4) <= 0:
+        return out | {"why": "none"}
+    out |= {"eps": round(eps, 4), "pe": round(pe, 1), "up": _num(raw["up"])}
     # next to zero: a wrong currency or share ratio; far above the past one: the same, or a past year swollen
     # by a one-off gain
     if pe < 2 or (raw["pe_past"] or 0) > 0 and pe > 2.5 * raw["pe_past"]:
@@ -154,40 +165,48 @@ def row(raw: dict, rates: dict[str, float], today: date) -> dict:
     return out
 
 
-def update(now: datetime | None = None, fetch=_fetch, rates=_rates) -> int:
+def update(now: datetime | None = None, fetch=_fetch, rates=_rates, receipt_clock=None) -> int:
     """Refresh the stocks not yet refreshed today, BATCH at a time. Returns how many were."""
     now = now or now_hkt()
     today = now.date()
+    receipt_clock = receipt_clock or now_hkt
     old = json.loads(VIEW.read_text(encoding="utf-8")) if VIEW.exists() else {}
     themes = {t: th for m in MARKETS.values() for t, th in m.theme_of().items()}
     rows = {t: r for t, r in old.get("stocks", {}).items() if t in themes}
-    fresh = lambda r: r.get("v") == VERSION and r["day"] >= today.isoformat()
-    due = sorted((t for t in themes if not fresh(rows.get(t, {}))), key=lambda t: rows.get(t, {}).get("day", ""))[:BATCH]
+    day = today.isoformat()
+    attempted_today = lambda r: r.get("v") == VERSION and r.get("attempt_v") == VERSION and r.get("last_attempt_day") == day
+    due = sorted((t for t in themes if not attempted_today(rows.get(t, {}))), key=lambda t: rows.get(t, {}).get("received_at") or "")[:BATCH]
     if not due:
         return 0
 
     def ask(t):
         try:
-            return t, fetch(t)
+            return t, (fetch(t), receipt_clock().isoformat())
         except Exception as e:
             return t, e
     with ThreadPoolExecutor(THREADS) as pool:
         got = dict(pool.map(ask, due))
-    raw = {t: r for t, r in got.items() if isinstance(r, dict)}
+    received = {t: (r, at) for t, result in got.items() if isinstance(result, tuple) for r, at in [result] if isinstance(r, dict)}
+    raw = {t: r for t, (r, at) in received.items()}
     money = lambda r: {r["ccy"], r["eps_ccy"]} - {None}
     fx = rates(set().union(*map(money, raw.values()))) if raw else {}
+    fx = {c: v for c, a in fx.items() if (v := _num(a)) is not None and v > 0}
     raw = {t: r for t, r in raw.items() if money(r) <= fx.keys()}
     if len(raw) * 2 < len(due):            # Yahoo is refusing: keep what is there and ask again next run
         first = next((str(r) for r in got.values() if not isinstance(r, dict)), "no exchange rates")
         raise RuntimeError(f"no answer for {len(due) - len(raw)} of {len(due)} stocks, e.g. {first}")
     for t in due:       # one that fails alone keeps its old figures until tomorrow; older kinds are asked for again
-        rows[t] = row(raw[t], fx, today) if t in raw else rows.get(t, {"why": "none"}) | {"day": today.isoformat()}
+        if t in raw:
+            rows[t] = row(raw[t], fx, today) | {"received_at": received[t][1], "attempt_status": "received"}
+        else:
+            rows[t] = rows.get(t, {"why": "none"}) | {"attempt_status": "fx_unavailable" if t in received else "fetch_failed"}
+        rows[t] |= {"last_attempt_day": day, "attempt_v": VERSION}
         rows[t]["theme"] = themes[t]
         if t in PAPER_PROFIT:
             rows[t]["why"] = "paper"
     VIEW.write_text(json.dumps({"updated": now.strftime("%Y-%m-%d %H:%M"), "levels": LEVELS, "payout": PAYOUT,
                                 "market_pe": MARKET_PE, "cyclical": sorted(CYCLICAL), "curve": curve(),
                                 "stocks": dict(sorted(rows.items()))},
-                               ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                               ensure_ascii=False, separators=(",", ":"), allow_nan=False), encoding="utf-8")
     print(f"  valuation: {len(raw)} of {len(due)} refreshed")
     return len(raw)
