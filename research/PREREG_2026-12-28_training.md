@@ -183,3 +183,5 @@ The figures for 2013 to 2020 were computed after the exam with the same program 
 program, written separately from this registration, gave the same figures for A and the short score, and yearly returns
 within 0.1 points for D and E in the exam (E in training: 389% against 386%, from rounding between equal ranks).
 Numbers: `research/results_2026-12-28.json`.
+
+Hong Kong was left out here. It was done the same day with a price set found later: `PREREG_2026-12-28b_hk_training.md`.

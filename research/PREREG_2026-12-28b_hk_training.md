@@ -86,3 +86,46 @@ real account stay as they are whatever comes out.
 - **The search:** on random prices no finalist passed its exam (12 worlds with single traits, 3 with the full menu, 2 of
   the learned ranking). With a weak one-month reversal planted in the prices, two of five did, the one with the full
   menu among them.
+
+## Result (appended 2026-12-28 after training; rules above unchanged)
+**No family qualified, so no exam was held and nothing is added to the system.**
+
+| | finalist in training | after costs | t | set against | |
+|---|---|---|---|---|---|
+| A | limit order 1 ATR below the close, no stop, target 1.5 ATR above the price paid | -0.08% a trade, -0.03% an order (today's way -0.30% and -0.26%) | better than today's way 7.13, before costs 1.67 | the index made 0.13% meanwhile | out: before costs t is under 2.0 |
+| B | straight-line model with the VIX, 60 days, 5 stocks | +2.7% a year | -1.18 | S&P 500 +13.0%, Hang Seng Index +7.6%, all stocks +5.6% | out: none of the 24 beat the average stock |
+| D | the 3 stocks nearest their year's high and least traded among those below their 200-day average, for 20 days; cash unless the VIX is at 20 or more | +8.5% a year | 2.46 | S&P 500 +14.9%, Hang Seng Index +9.3%, all stocks +8.4% | out: made less than its markets |
+
+The whole field in the training years, after costs:
+- **A:** none of the 350 ways made a profit, a trade or an order, and none kept up with the index. Before costs today's way
+  made 0.22% a trade; charges and slippage took 0.52%.
+- **D:** 45% of the 155,952 rules made money at all. 334 made more than the average stock, 141 more than the Hang Seng Index
+  and none as much as the S&P 500; the best made 13.1% a year. The middle rule made -5.8% a year with 10-day holds, -1.8%
+  with 20 and +1.8% with 60: the more trades, the worse.
+
+### The system's present scores on the same stocks (reported, not judged)
+The ten best, in equal parts, over all start days; short score held 5 days, long score 60.
+
+| a year | 2010 to 2017 | 2018 to August 2026 |
+|---|---|---|
+| all stocks | +5.6% | +1.6% |
+| Hang Seng Index with dividends | +7.6% | +1.5% |
+| S&P 500 | +13.0% | +14.4% |
+| short score before costs | +3.0% | -0.8% |
+| short score after the costs of a pot of HK$34,000 | -33.8% | -39.5% |
+| long score before costs | +9.4% | +7.2% |
+| long score after the same costs | +6.1% | +3.9% |
+
+- **Short score:** about 2.5 points a year behind the average stock in both periods before any cost. Week by week that is 0.05%
+  with t -1.2 over 820 weeks, so in Hong Kong it may be bad luck; in the US it hardly was (t -3.4). Changing ten stocks every week
+  cost such a pot 37 to 39 points a year.
+- **Long score:** ahead of the average stock in both periods, 0.07% a week before costs with t 1.5. That is a hint and no proof,
+  and it made far less than the S&P 500. In the US the same score was behind in both periods.
+
+### What has been seen of the exam period
+The present scores, as announced above. By mistake also the two ways of A: the second program was set to print both periods
+although A had not qualified. After costs the finalist made -0.14% a trade there and today's way -0.49%. Nothing
+was chosen on it, but for those two ways the period is no longer unseen. For B, D and any new idea it still is.
+
+The second program, written separately from this registration, gave the same figures for A in training and for both scores;
+for D it gave +8.6% a year instead of +8.5% (rounding between equal ranks). Numbers: `research/results_2026-12-28b.json`.
