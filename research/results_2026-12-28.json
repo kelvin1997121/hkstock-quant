@@ -1,0 +1,537 @@
+{
+ "dev": {
+  "A": {
+   "tried": 350,
+   "chosen": [
+    4,
+    0,
+    3
+   ],
+   "result": {
+    "way": "buy: limit 1 ATR | stop: none | target: fixed 2 ATR",
+    "bought": 38.6,
+    "days_held": 8.3,
+    "net_a_trade": 0.518,
+    "net_an_order": 0.2,
+    "index_an_order": 0.121,
+    "won": 57.9,
+    "worst_5_percent": -10.6,
+    "ahead_of_index_t": 1.16,
+    "net_t": 2.55,
+    "better_than_now": 0.275,
+    "better_t": 3.8,
+    "better_before_costs": 0.164,
+    "better_before_costs_t": 2.26,
+    "signal_days": 3004
+   },
+   "now": {
+    "way": "buy: system | stop: system | target: system",
+    "bought": 84.3,
+    "days_held": 7.6,
+    "net_a_trade": -0.086,
+    "net_an_order": -0.072,
+    "index_an_order": 0.124,
+    "won": 51.1,
+    "worst_5_percent": -8.7,
+    "ahead_of_index_t": -3.0,
+    "net_t": -0.46,
+    "better_than_now": 0.0,
+    "better_t": null,
+    "better_before_costs": 0.0,
+    "better_before_costs_t": null,
+    "signal_days": 3004
+   },
+   "sits": true,
+   "next_best": [
+    "buy: limit 1 ATR | stop: none | target: fixed 1.5 ATR | t 1.10, with neighbours 0.60",
+    "buy: limit 1 ATR | stop: fixed 6 ATR | target: fixed 2 ATR | t 1.02, with neighbours 0.48",
+    "buy: limit 1 ATR | stop: fixed 6 ATR | target: fixed 1.5 ATR | t 0.97, with neighbours 0.46",
+    "buy: limit 1 ATR | stop: trail 6 ATR | target: fixed 2 ATR | t 0.99, with neighbours 0.45",
+    "buy: limit 1 ATR | stop: trail 6 ATR | target: fixed 1.5 ATR | t 0.96, with neighbours 0.44"
+   ]
+  },
+  "C": {
+   "result": {
+    "year": 10.3,
+    "worst": -57.4,
+    "t": 1.91,
+    "skill": 1.6,
+    "beat": {
+     "S&P 500": 8.4
+    },
+    "money": true,
+    "extra_share_of_days": 6.0,
+    "times": 83
+   },
+   "tried": 1,
+   "chosen": "S3",
+   "sits": false
+  },
+  "D": {
+   "tried": 155952,
+   "chosen": [
+    [
+     [
+      "high60",
+      -1
+     ],
+     [
+      "vol20",
+      -1
+     ]
+    ],
+    "below ma200",
+    "market above ma50",
+    3,
+    10
+   ],
+   "result": {
+    "year": 12.2,
+    "worst": -18.5,
+    "t": 3.43,
+    "skill": 10.0,
+    "beat": {
+     "S&P 500": 2.0,
+     "all stocks": 8.8
+    },
+    "money": true,
+    "no_cost": 15.3,
+    "double_cost": 9.2,
+    "traded_a_year": 22.9
+   },
+   "sits": true,
+   "with_neighbours": 2.96,
+   "made_more_than_the_markets": 6.7,
+   "highest_t": 3.75,
+   "share_of_t_from_2": 0.7,
+   "next_best": [
+    "((('high60', -1), ('vol20', -1)), 'below ma200', 'market above ma50', 3, 5) | t 3.71, with neighbours 2.91",
+    "((('high60', -1), ('vol20', -1)), 'below ma200', 'market above ma50', 5, 10) | t 3.63, with neighbours 2.86",
+    "((('vol20', -1), ('ma50', -1)), 'below ma200', 'market above ma50', 3, 10) | t 3.75, with neighbours 2.86",
+    "((('ret60', -1), ('size', -1)), 'all', 'market above ma50', 3, 20) | t 3.25, with neighbours 2.81",
+    "((('size', -1), ('ma50', -1)), 'all', 'half above ma50', 3, 10) | t 3.46, with neighbours 2.79"
+   ]
+  },
+  "E": {
+   "tried": 172800,
+   "chosen": [
+    [
+     [
+      "high30",
+      1
+     ],
+     [
+      "high90",
+      1
+     ]
+    ],
+    "top 50, up 28 days",
+    "half above ma50",
+    5,
+    3
+   ],
+   "result": {
+    "year": 386.3,
+    "worst": -43.7,
+    "t": 3.95,
+    "skill": 172.1,
+    "beat": {
+     "S&P 500": 9.8,
+     "all coins": -1.8,
+     "Bitcoin": 45.0
+    },
+    "money": true,
+    "no_cost": 458.5,
+    "double_cost": 323.3,
+    "traded_a_year": 69.6
+   },
+   "sits": true,
+   "with_neighbours": 4.3,
+   "made_more_than_the_markets": 36.4,
+   "highest_t": 4.71,
+   "share_of_t_from_2": 19.7,
+   "next_best": [
+    "((('high30', 1), ('high90', 1)), 'top 50, above ma50', 'half above ma50', 5, 3) | t 4.53, with neighbours 4.27",
+    "((('high90', 1),), 'top 50, up 28 days', 'half above ma50', 5, 3) | t 4.67, with neighbours 4.25",
+    "((('high30', 1), ('high90', 1)), 'top 50, all', 'half above ma50', 5, 3) | t 4.51, with neighbours 4.24",
+    "((('high90', 1),), 'top 50, above ma50', 'half above ma50', 5, 3) | t 4.60, with neighbours 4.20",
+    "((('high30', 1), ('high90', 1)), 'top 50, up 28 days', 'half above ma50', 10, 3) | t 4.46, with neighbours 4.19"
+   ]
+  },
+  "B": {
+   "tried": 24,
+   "chosen": [
+    "trees",
+    0,
+    10,
+    5
+   ],
+   "result": {
+    "year": 7.0,
+    "worst": -71.4,
+    "t": -0.88,
+    "skill": -3.4,
+    "beat": {
+     "S&P 500": 4.2,
+     "all stocks": 8.6
+    },
+    "money": false,
+    "no_cost": 15.0,
+    "double_cost": -0.4,
+    "traded_a_year": 43.6,
+    "ic": 0.0256,
+    "ic_t": 3.42
+   },
+   "sits": false,
+   "all": {
+    "lines 0 5 5": [
+     -2.0,
+     -1.5,
+     13.1,
+     0.0172,
+     2.82
+    ],
+    "lines 0 5 10": [
+     -4.77,
+     -8.7,
+     14.2,
+     0.0172,
+     2.82
+    ],
+    "lines 0 10 5": [
+     -2.19,
+     -1.5,
+     5.1,
+     0.0074,
+     1.0
+    ],
+    "lines 0 10 10": [
+     -3.35,
+     -3.2,
+     7.3,
+     0.0074,
+     1.0
+    ],
+    "lines 0 20 5": [
+     -1.87,
+     -0.4,
+     2.7,
+     0.0012,
+     0.1
+    ],
+    "lines 0 20 10": [
+     -2.44,
+     -0.4,
+     4.5,
+     0.0012,
+     0.1
+    ],
+    "lines 1 5 5": [
+     -2.11,
+     -2.3,
+     12.2,
+     0.0149,
+     2.26
+    ],
+    "lines 1 5 10": [
+     -5.12,
+     -11.7,
+     10.1,
+     0.0149,
+     2.26
+    ],
+    "lines 1 10 5": [
+     -3.0,
+     -4.9,
+     1.7,
+     0.0029,
+     0.35
+    ],
+    "lines 1 10 10": [
+     -4.53,
+     -8.0,
+     2.2,
+     0.0029,
+     0.35
+    ],
+    "lines 1 20 5": [
+     -2.46,
+     -2.7,
+     0.5,
+     -0.0012,
+     -0.09
+    ],
+    "lines 1 20 10": [
+     -3.27,
+     -3.9,
+     1.1,
+     -0.0012,
+     -0.09
+    ],
+    "trees 0 5 5": [
+     -1.26,
+     4.4,
+     20.8,
+     0.0291,
+     5.44
+    ],
+    "trees 0 5 10": [
+     -5.02,
+     -7.2,
+     17.1,
+     0.0291,
+     5.44
+    ],
+    "trees 0 10 5": [
+     -0.88,
+     7.0,
+     15.0,
+     0.0256,
+     3.42
+    ],
+    "trees 0 10 10": [
+     -2.76,
+     1.7,
+     14.2,
+     0.0256,
+     3.42
+    ],
+    "trees 0 20 5": [
+     -2.12,
+     2.1,
+     5.9,
+     0.0279,
+     2.26
+    ],
+    "trees 0 20 10": [
+     -2.69,
+     1.7,
+     7.7,
+     0.0279,
+     2.26
+    ],
+    "trees 1 5 5": [
+     -1.27,
+     4.2,
+     20.0,
+     0.03,
+     5.49
+    ],
+    "trees 1 5 10": [
+     -3.33,
+     -2.9,
+     21.8,
+     0.03,
+     5.49
+    ],
+    "trees 1 10 5": [
+     -1.32,
+     5.2,
+     12.8,
+     0.0233,
+     2.95
+    ],
+    "trees 1 10 10": [
+     -2.52,
+     2.0,
+     14.0,
+     0.0233,
+     2.95
+    ],
+    "trees 1 20 5": [
+     -1.34,
+     4.6,
+     8.3,
+     0.0247,
+     1.9
+    ],
+    "trees 1 20 10": [
+     -1.94,
+     3.8,
+     9.7,
+     0.0247,
+     1.9
+    ]
+   },
+   "now": {
+    "short score": {
+     "year": -24.1,
+     "worst": -92.4,
+     "t": -11.36,
+     "skill": -33.7,
+     "beat": {
+      "S&P 500": 4.2,
+      "all stocks": 8.6
+     },
+     "money": false,
+     "no_cost": -2.1,
+     "double_cost": -41.1,
+     "traded_a_year": 90.3,
+     "ic": -0.006,
+     "ic_t": -1.1
+    },
+    "long score": {
+     "year": 0.5,
+     "worst": -48.1,
+     "t": -1.32,
+     "skill": -3.6,
+     "beat": {
+      "S&P 500": 4.2,
+      "all stocks": 8.6
+     },
+     "money": false,
+     "no_cost": 2.3,
+     "double_cost": -1.4,
+     "traded_a_year": 6.7,
+     "ic": -0.005,
+     "ic_t": -0.15
+    }
+   }
+  }
+ },
+ "locked": {
+  "A": {
+   "result": {
+    "way": "buy: limit 1 ATR | stop: none | target: fixed 2 ATR",
+    "bought": 35.2,
+    "days_held": 8.3,
+    "net_a_trade": 0.31,
+    "net_an_order": 0.109,
+    "index_an_order": 0.285,
+    "won": 59.0,
+    "worst_5_percent": -8.4,
+    "ahead_of_index_t": -3.49,
+    "net_t": 2.11,
+    "better_than_now": 0.109,
+    "better_t": 2.11,
+    "better_before_costs": 0.002,
+    "better_before_costs_t": 0.05,
+    "signal_days": 1950
+   },
+   "now": {
+    "way": "buy: system | stop: system | target: system",
+    "bought": 78.8,
+    "days_held": 7.6,
+    "net_a_trade": 0.084,
+    "net_an_order": 0.066,
+    "index_an_order": 0.351,
+    "won": 52.0,
+    "worst_5_percent": -6.3,
+    "ahead_of_index_t": -4.88,
+    "net_t": 0.8,
+    "better_than_now": 0.0,
+    "better_t": null,
+    "better_before_costs": 0.0,
+    "better_before_costs_t": null,
+    "signal_days": 1950
+   },
+   "better": false,
+   "pass": false
+  },
+  "D": {
+   "result": {
+    "year": 2.3,
+    "worst": -24.2,
+    "t": -0.39,
+    "skill": -1.3,
+    "beat": {
+     "S&P 500": 13.6,
+     "all stocks": 11.9
+    },
+    "money": false,
+    "no_cost": 6.2,
+    "double_cost": -1.4,
+    "traded_a_year": 31.0
+   },
+   "pass": false
+  },
+  "E": {
+   "result": {
+    "year": -8.0,
+    "worst": -65.7,
+    "t": 0.92,
+    "skill": 17.4,
+    "beat": {
+     "S&P 500": 19.6,
+     "all coins": -34.4,
+     "Bitcoin": 38.6
+    },
+    "money": false,
+    "no_cost": 4.7,
+    "double_cost": -19.2,
+    "traded_a_year": 65.5
+   },
+   "pass": false
+  }
+ },
+ "reported": {
+  "present scores, 2004-01-05 to 2012-12-31": {
+   "short score": {
+    "year": -24.1,
+    "worst": -92.4,
+    "t": -11.36,
+    "skill": -33.7,
+    "beat": {
+     "S&P 500": 4.2,
+     "all stocks": 8.6
+    },
+    "money": false,
+    "no_cost": -2.1,
+    "double_cost": -41.1,
+    "traded_a_year": 90.3,
+    "ic": -0.006,
+    "ic_t": -1.1
+   },
+   "long score": {
+    "year": 0.5,
+    "worst": -48.1,
+    "t": -1.32,
+    "skill": -3.6,
+    "beat": {
+     "S&P 500": 4.2,
+     "all stocks": 8.6
+    },
+    "money": false,
+    "no_cost": 2.3,
+    "double_cost": -1.4,
+    "traded_a_year": 6.7,
+    "ic": -0.005,
+    "ic_t": -0.15
+   }
+  },
+  "present scores, 2013-01-03 to 2020-10-16": {
+   "short score": {
+    "year": -18.8,
+    "worst": -82.4,
+    "t": -7.88,
+    "skill": -28.6,
+    "beat": {
+     "S&P 500": 13.3,
+     "all stocks": 11.9
+    },
+    "money": false,
+    "no_cost": 5.6,
+    "double_cost": -37.7,
+    "traded_a_year": 93.9,
+    "ic": -0.012,
+    "ic_t": -1.62
+   },
+   "long score": {
+    "year": 9.0,
+    "worst": -34.5,
+    "t": -0.07,
+    "skill": -0.2,
+    "beat": {
+     "S&P 500": 13.3,
+     "all stocks": 11.9
+    },
+    "money": false,
+    "no_cost": 11.1,
+    "double_cost": 6.8,
+    "traded_a_year": 7.0,
+    "ic": 0.0239,
+    "ic_t": 0.98
+   }
+  }
+ }
+}

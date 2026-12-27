@@ -136,3 +136,50 @@ The fair game caught a real mistake. An order that fills during the day was firs
 day's open. Such days are picked for having fallen, which flattered limit orders by about 0.1% a trade. This program now
 counts the index from the first open after the signal. The live trade-plan record (`hkstock/plans.py`) counts the old
 way; its rules stay as registered, and its lead over the index has to be read with that 0.1% in mind.
+
+## Result (appended 2026-12-28 after training and the exam; rules above unchanged)
+**Nothing passed. Nothing is added to the system.** Three finalists sat the exam and all three failed; two families did
+not qualify.
+
+### Training
+| | finalist | after costs | t | set against | |
+|---|---|---|---|---|---|
+| A | limit order 1 ATR below the close, no stop, target 2 ATR above the price paid | +0.52% a trade (today's way -0.09%) | better than today's way 3.80, before costs 2.26 | | sits |
+| B | large trees, 10 days, 5 stocks | +7.0% a year | -0.88 | S&P 500 +4.2%, all stocks +8.6% | out: none of the 24 beat the average stock |
+| C | S3 | +10.3% a year | 1.91 | S&P 500 +8.4% | out: t under 2.0 |
+| D | the 3 stocks furthest below their 60-day high and least volatile among those below their 200-day average, for 10 days; cash unless the S&P 500 is above its 50-day average | +12.2% a year | 3.43 | S&P 500 +2.0%, all stocks +8.8% | sits |
+| E | the 5 coins nearest their 30- and 90-day highs among those up over 28 days, for 3 days; cash unless half the coins are above their 50-day average | +386% a year | 3.95 | Bitcoin +45.0%, S&P 500 +9.8%, all coins -1.8% | sits |
+
+### Exam, run once
+| | after costs | worst fall | t | set against | |
+|---|---|---|---|---|---|
+| A | +0.31% a trade, +0.11% an order | | ahead of the index -3.49; better than today's way 2.11, before costs 0.05 | the index made 0.29% meanwhile | **fail** |
+| D | +2.3% a year | -24% | -0.39 | S&P 500 +13.6%, all stocks +11.9% | **fail** |
+| E | -8.0% a year | -66% | 0.92 | Bitcoin +38.6%, S&P 500 +19.6%, all coins -34.4% | **fail** |
+
+- **A** gained on today's way only by trading less than half as often (35% of its orders filled against 79%). Before
+  costs the two were equal. Today's way made 0.07% an order while the index made 0.35%.
+- **D** was behind the index in every full year from 2013 to 2019, most of all in 2019 (+4% against +31%).
+- **E** made 38% in 2023 and lost money in each year since.
+- In training a tight stop cost money: 1.5 ATR did 0.17% an order worse than no stop, averaged over all other settings.
+  That was not examined, and the worst twentieth of the finalist's trades lost 10.6% or more, against 8.7% for today's way.
+
+### The system's present scores on the same stocks (reported, not judged)
+The ten best, in equal parts, over all start days; short score held 5 days, long score 60.
+
+| a year | 2004 to 2012 | 2013 to 2020 |
+|---|---|---|
+| all stocks | +8.6% | +11.9% |
+| short score before costs | -2.1% | +5.6% |
+| short score after the costs of a pot of HK$34,000 | -24.1% | -18.8% |
+| long score before costs | +2.3% | +11.1% |
+
+The short score's picks did worse than the average stock in both periods before any cost: by 0.17% a week, with t -3.4
+over the 844 weeks (2013 to 2020 alone: 0.12%, t -1.5). Strong, busy stocks at a 20-day
+high tend to give some of it back over the next week, and changing ten stocks every week costs 22 to 24 points a year on
+a small pot. The live record points the same way so far.
+
+The figures for 2013 to 2020 were computed after the exam with the same program (`today`), as B did not sit. A second
+program, written separately from this registration, gave the same figures for A and the short score, and yearly returns
+within 0.1 points for D and E in the exam (E in training: 389% against 386%, from rounding between equal ranks).
+Numbers: `research/results_2026-12-28.json`.
