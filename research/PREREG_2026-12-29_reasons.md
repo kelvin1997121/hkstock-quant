@@ -154,3 +154,113 @@ Funds that were closed are missing, which flatters the picture. Information, no 
 - Prices after six chosen days changed at random: no line moved before those days.
 - Worlds without an edge (120 each, 24 for E and J, 500 for Q): t before costs averages about 0 with a spread of about 1. O shows 0.6 there, as nights carry half the drift with a
   quarter of the movement in those worlds. With planted effects the average t rises in every rule: V 1.6, Q 3.4, the others 3.0 to 6.7.
+
+## Result (added 2026-12-29, after the runs; nothing above was changed)
+**None of the eight passes.** Q and T2 reached the second period. Both also made more money there than their rivals, but not by enough to tell it from
+luck. The second period of the other six stays closed.
+
+### First period
+| | after costs, a year | S&P 500 | other rival | t | worst fall | before costs | t before costs | trades | sits the second period |
+|---|---|---|---|---|---|---|---|---|---|
+| Q split-offs, odd lot | +17.8% | +6.6% | - | **3.70** (weekly 1.79) | -52% | +18.1% | weekly 1.81 | 14 | yes |
+| T1 month end in TLT | +6.8% | +7.7% | bond fund +2.1% | **0.02** | -58% | +10.2% | 1.54 | 196 | no |
+| T2 month end in TMF | +27.6% | +12.9% | bond fund +4.9% | **2.22** | -26% | +31.1% | 2.66 | 116 | yes |
+| R month end in TLT if shares lead | +9.8% | +7.7% | bond fund +2.1% | **1.56** | -55% | +11.7% | 2.93 | 113 | no |
+| E losers before the report | -1.9% | +6.2% | all stocks +13.6% | **-0.49** | -42% | +3.1% | 0.53 | 629 | no |
+| V short volatility while calm | +9.2% | +9.2% | SVXY held -0.6% | **1.04** | -36% | +10.4% | 1.15 | 67 | no |
+| J losers over January | +6.4% | +2.5% | all stocks +11.2% | **0.22** | -57% | +7.0% | 0.34 | 12 | no |
+| O TQQQ overnight only | -6.3% | +11.3% | TQQQ held +41.1% | **-2.49** | -52% | +40.4% | 3.10 | 2,235 | no |
+
+### Second period, opened once
+| | after costs, a year | S&P 500 | other rival | t | worst fall | before costs | t before costs | trades | passes (2.5 needed) |
+|---|---|---|---|---|---|---|---|---|---|
+| Q split-offs, odd lot | +21.3% | +14.1% | - | **1.46** (weekly 0.93) | -54% | +21.7% | weekly 0.96 | 12 | **no** |
+| T2 month end in TMF | +17.9% | +16.1% | bond fund -21.2% | **1.20** | -33% | +21.3% | 1.73 | 95 | **no** |
+
+### Q, every offer
+Gain after costs from the purchase of the parent to the sale of what was received; the S&P 500 fund over the same sessions.
+
+| last session | parent / received | gain | S&P 500 | ahead |
+|---|---|---|---|---|
+| 2007-03-06 | WY / UFS | +22.3% | -3.1% | +25.4 |
+| 2007-04-02 | HAL / KBR | +11.2% | +1.0% | +10.1 |
+| 2008-11-05 | PG / SJM | +0.3% | -7.8% | +8.1 |
+| 2009-12-17 | BMY / MJN | +11.2% | +1.4% | +9.8 |
+| 2013-01-25 | PPG / AXLL | +23.8% | +2.0% | +21.8 |
+| 2013-06-21 | PFE / ZTS | +1.0% | -2.1% | +3.1 |
+| 2014-07-02 | WY / TPH | +4.2% | +1.8% | +2.4 |
+| 2014-07-09 | CBS / OUT | +16.8% | +0.5% | +16.3 |
+| 2015-07-13 | DHR / NTCT | +10.4% | +2.9% | +7.6 |
+| 2015-10-02 | DOW / OLN | +4.2% | +2.9% | +1.2 |
+| 2015-11-16 | GE / SYF | +11.7% | +0.1% | +11.6 |
+| 2016-05-18 | BAX / BXLT | +16.6% | +1.3% | +15.3 |
+| 2016-08-15 | LMT / LDOS | +26.6% | -0.4% | +27.0 |
+| 2016-09-29 | PG / COTY | +1.8% | -0.6% | +2.4 |
+| 2017-11-16 | CBS / ETM | +21.8% | +2.1% | +19.7 |
+| 2018-09-25 | FTV / AIMC | +6.1% | +0.1% | +5.9 |
+| 2019-03-08 | LLY / ELAN | +14.5% | +0.7% | +13.8 |
+| 2019-12-13 | DHR / NVST | +13.2% | +2.5% | +10.7 |
+| 2020-03-09 | MCK / CHNG | -45.6% | -19.7% | -25.9 |
+| 2020-06-02 | ECL / CHX | +32.4% | +2.2% | +30.2 |
+| 2021-01-29 | DD / IFF | +14.9% | +2.6% | +12.2 |
+| 2022-08-31 | MMM / NEOG | -15.0% | -2.4% | -12.6 |
+| 2023-08-18 | JNJ / KVUE | +9.9% | +1.3% | +8.5 |
+| 2024-03-13 | CMI / ATMU | +33.5% | +1.9% | +31.7 |
+| 2025-11-21 | LEN / MRP | +8.8% | +3.1% | +5.7 |
+| 2026-10-09 | MDT / MMED | -8.2% | +0.1% | -8.4 |
+
+- 23 of 26 offers beat the S&P 500: all 14 of the first period, by 11.6 points on average, and 9 of the 12 of the second, by 7.6.
+- What goes wrong: the number of new shares is fixed some days before they arrive. McKesson's holders got Change Healthcare in the middle of March 2020 and lost
+  46% on the trade; Neogen and MiniMed fell by more than the discount before the planned sale.
+- One lost trade in four with such falls makes the spread of the second period 16.8 points. At that average and spread it takes about 30 offers to
+  reach the mark, some 25 years. Statistics will not settle this trade soon.
+- For information: other days to buy and sell give 7.3 to 9.2 points a trade in the second period, t 1.36 to 1.81, none at the mark. With US$40 to the broker an
+  offer the pot makes 20.7% a year instead of 21.3%. Harsh version: first period t 2.67, second 1.28.
+
+### The others
+- **R and O work before costs and not after.** The month-end trade against the shares' lead has t 2.93 without costs and 1.56 with them; the four orders of each trade eat half of the gain.
+  The threefold Nasdaq fund made nearly all of its gain at night (40.4% a year without costs), but two orders a day turn that into a loss of 6.3% a year.
+- **T2**: over the three days TMF gained 1.51% on average in the first period, but 0.58% in the second (S&P 500 fund: 0.20% and 0.15%). The study it rests on ends in 2018.
+- **V** was in the fund on 89% of days and ended with as much as the S&P 500. **E** loses after costs, **J** beats the index but not the average share.
+
+### The 28 funds, price only, a year: fund / S&P 500 fund
+| fund | recipe | since | first half | second half | all | worst fall |
+|---|---|---|---|---|---|---|
+| NANC | members of Congress | 2023-02 | +24.6 / +20.0 | +11.7 / +12.3 | +18.0 / +16.1 | -21 / -19 |
+| GOP | members of Congress | 2023-02 | +13.6 / +20.0 | +13.2 / +12.3 | +13.4 / +16.1 | -21 / -19 |
+| GURU | hedge funds | 2012-06 | +11.8 / +12.4 | +9.7 / +13.2 | +10.8 / +12.8 | -39 / -34 |
+| GVIP | hedge funds | 2016-11 | +19.1 / +15.6 | +9.9 / +10.3 | +14.4 / +12.9 | -37 / -34 |
+| BUZZ | crowd mood | 2021-03 | -7.8 / +9.6 | +19.0 / +15.2 | +4.7 / +12.3 | -57 / -25 |
+| AIEQ | AI picks | 2017-10 | +5.8 / +9.6 | +8.2 / +15.0 | +7.0 / +12.3 | -40 / -34 |
+| IPO | new listings | 2013-10 | +8.8 / +8.6 | +4.9 / +14.9 | +6.9 / +11.7 | -69 / -34 |
+| FPX | new listings | 2006-05 | +10.9 / +5.5 | +11.5 / +12.6 | +11.2 / +9.0 | -56 / -56 |
+| CSD | spin-offs | 2006-12 | +5.8 / +4.7 | +11.5 / +12.6 | +8.6 / +8.6 | -71 / -56 |
+| PKW | buybacks | 2006-12 | +7.5 / +4.8 | +10.8 / +12.6 | +9.1 / +8.6 | -55 / -56 |
+| MTUM | strong shares | 2013-04 | +15.5 / +12.1 | +10.5 / +12.2 | +13.0 / +12.2 | -34 / -34 |
+| SPMO | strong shares | 2015-10 | +14.4 / +13.6 | +17.1 / +11.0 | +15.7 / +12.3 | -31 / -34 |
+| PDP | strong shares | 2007-03 | +6.1 / +5.1 | +11.9 / +12.5 | +9.0 / +8.7 | -59 / -56 |
+| QMOM | strong shares | 2015-12 | +13.4 / +13.7 | +5.8 / +10.5 | +9.5 / +12.1 | -40 / -34 |
+| MMTM | strong shares | 2012-10 | +12.0 / +11.8 | +11.3 / +13.0 | +11.7 / +12.4 | -34 / -34 |
+| JMOM | strong shares | 2017-11 | +10.6 / +10.7 | +16.2 / +13.8 | +13.3 / +12.2 | -34 / -34 |
+| FDMO | strong shares | 2016-09 | +15.8 / +16.0 | +9.7 / +9.6 | +12.7 / +12.8 | -34 / -34 |
+| VFMO | strong shares | 2018-02 | +8.3 / +8.9 | +15.6 / +15.0 | +11.9 / +11.9 | -37 / -34 |
+| DWAS | strong shares | 2012-07 | +9.9 / +11.0 | +11.0 / +13.7 | +10.4 / +12.4 | -46 / -34 |
+| FV | sector rotation | 2014-03 | +8.6 / +8.9 | +12.5 / +13.7 | +10.5 / +11.3 | -34 / -34 |
+| FVC | sector rotation | 2016-03 | +11.7 / +15.3 | +2.2 / +10.2 | +6.8 / +12.7 | -31 / -34 |
+| FCTR | sector rotation | 2018-08 | +7.1 / +5.8 | +4.3 / +18.9 | +5.7 / +12.2 | -39 / -34 |
+| DYNF | sector rotation | 2019-03 | +6.7 / +10.0 | +19.9 / +16.2 | +13.1 / +13.1 | -35 / -34 |
+| PTLC | averages | 2015-06 | +5.7 / +11.4 | +9.4 / +11.7 | +7.5 / +11.5 | -27 / -34 |
+| LFEQ | averages | 2017-10 | +8.8 / +10.4 | +11.1 / +14.3 | +9.9 / +12.3 | -35 / -34 |
+| BOUT | breakouts | 2018-09 | +5.3 / +7.0 | +5.5 / +17.1 | +5.4 / +11.9 | -37 / -34 |
+| FFTY | breakouts | 2015-04 | +12.3 / +11.4 | -8.4 / +11.4 | +1.4 / +11.4 | -61 / -34 |
+| ARKK | innovation | 2014-10 | +31.3 / +10.2 | -5.1 / +12.4 | +11.6 / +11.3 | -81 / -34 |
+
+Nine of 28 are ahead over their whole life and three are level. One (SPMO) is ahead in both halves, where coin tosses would give seven. The average fund is 1.9 points
+a year behind, and 18 fell deeper than the index.
+
+### Checks
+- The second program, with its own loading of the raw files, gives the same t and yearly return for all eight rules in the first period and both in the
+  second, and the same trades for Q, T1, T2, R, E and J.
+- Every price behind the 26 offers was looked at, from the purchase to the sale. Leidos had paid its special dividend before the sale, so it is not in the gain.
+- An independent source of prices has the same opening price for the sale of MiniMed, and those of Neogen, Atmus and Millrose lie within its range of that month.
+  The prices of the companies that have since vanished, such as Change Healthcare, were not checked against a second source.

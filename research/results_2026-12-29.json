@@ -1,0 +1,1223 @@
+{
+ "first": {
+  "Q": {
+   "year": 17.8,
+   "worst": -52.2,
+   "t": 1.79,
+   "skill": 11.9,
+   "beat": {
+    "S&P 500": 6.6
+   },
+   "money": true,
+   "no_cost": 18.1,
+   "no_cost_t": 1.81,
+   "double_cost": 17.4,
+   "trades": 14,
+   "won": 100,
+   "a_trade": 11.58,
+   "t_trades": 3.7,
+   "harsh": {
+    "year": 15.6,
+    "t_trades": 2.67,
+    "money": true,
+    "trades": 17
+   },
+   "fee_40": 17.2,
+   "other_days": {
+    "-3/+6": [
+     11.93,
+     3.95
+    ],
+    "-3/+8": [
+     10.62,
+     3.78
+    ],
+    "-3/+10": [
+     11.73,
+     3.87
+    ],
+    "-5/+6": [
+     12.87,
+     3.9
+    ],
+    "-5/+8": [
+     11.58,
+     3.7
+    ],
+    "-5/+10": [
+     12.68,
+     3.81
+    ],
+    "-8/+6": [
+     13.41,
+     4.07
+    ],
+    "-8/+8": [
+     12.09,
+     3.86
+    ],
+    "-8/+10": [
+     13.21,
+     4.03
+    ]
+   },
+   "each": [
+    {
+     "parent": "WY",
+     "share": "UFS",
+     "last": "2007-03-06",
+     "put": 4568,
+     "back": 5593,
+     "gain": 22.34,
+     "fund": -3.11
+    },
+    {
+     "parent": "HAL",
+     "share": "KBR",
+     "last": "2007-04-02",
+     "put": 3094,
+     "back": 3442,
+     "gain": 11.18,
+     "fund": 1.04
+    },
+    {
+     "parent": "PG",
+     "share": "SJM",
+     "last": "2008-11-05",
+     "put": 4033,
+     "back": 4049,
+     "gain": 0.32,
+     "fund": -7.82
+    },
+    {
+     "parent": "BMY",
+     "share": "MJN",
+     "last": "2009-12-17",
+     "put": 2497,
+     "back": 2779,
+     "gain": 11.2,
+     "fund": 1.45
+    },
+    {
+     "parent": "PPG",
+     "share": "AXLL",
+     "last": "2013-01-25",
+     "put": 7535,
+     "back": 9331,
+     "gain": 23.77,
+     "fund": 1.98
+    },
+    {
+     "parent": "PFE",
+     "share": "ZTS",
+     "last": "2013-06-21",
+     "put": 2873,
+     "back": 2905,
+     "gain": 1.03,
+     "fund": -2.1
+    },
+    {
+     "parent": "WY",
+     "share": "TPH",
+     "last": "2014-07-02",
+     "put": 3181,
+     "back": 3318,
+     "gain": 4.23,
+     "fund": 1.83
+    },
+    {
+     "parent": "CBS",
+     "share": "OUT",
+     "last": "2014-07-09",
+     "put": 6172,
+     "back": 7214,
+     "gain": 16.82,
+     "fund": 0.52
+    },
+    {
+     "parent": "DHR",
+     "share": "NTCT",
+     "last": "2015-07-13",
+     "put": 8507,
+     "back": 9401,
+     "gain": 10.44,
+     "fund": 2.87
+    },
+    {
+     "parent": "DOW",
+     "share": "OLN",
+     "last": "2015-10-02",
+     "put": 4262,
+     "back": 4443,
+     "gain": 4.17,
+     "fund": 2.92
+    },
+    {
+     "parent": "GE",
+     "share": "SYF",
+     "last": "2015-11-16",
+     "put": 2946,
+     "back": 3294,
+     "gain": 11.71,
+     "fund": 0.12
+    },
+    {
+     "parent": "BAX",
+     "share": "BXLT",
+     "last": "2016-05-18",
+     "put": 4485,
+     "back": 5235,
+     "gain": 16.64,
+     "fund": 1.34
+    },
+    {
+     "parent": "LMT",
+     "share": "LDOS",
+     "last": "2016-08-15",
+     "put": 17160,
+     "back": 21743,
+     "gain": 26.63,
+     "fund": -0.39
+    },
+    {
+     "parent": "PG",
+     "share": "COTY",
+     "last": "2016-09-29",
+     "put": 8689,
+     "back": 8851,
+     "gain": 1.8,
+     "fund": -0.55
+    }
+   ],
+   "sits": true
+  },
+  "T1": {
+   "year": 6.8,
+   "worst": -58.4,
+   "t": 0.02,
+   "skill": 0.0,
+   "beat": {
+    "S&P 500": 7.7,
+    "bond": 2.1
+   },
+   "money": false,
+   "no_cost": 10.2,
+   "no_cost_t": 1.54,
+   "double_cost": 3.1,
+   "trades": 196,
+   "months": 196,
+   "bond_three_days": 0.38,
+   "fund_three_days": 0.2,
+   "sits": false
+  },
+  "T2": {
+   "year": 27.6,
+   "worst": -26.3,
+   "t": 2.22,
+   "skill": 12.9,
+   "beat": {
+    "S&P 500": 12.9,
+    "bond": 4.9
+   },
+   "money": true,
+   "no_cost": 31.1,
+   "no_cost_t": 2.66,
+   "double_cost": 24.2,
+   "trades": 116,
+   "months": 116,
+   "bond_three_days": 1.51,
+   "fund_three_days": 0.2,
+   "sits": true
+  },
+  "R": {
+   "year": 9.8,
+   "worst": -54.6,
+   "t": 1.56,
+   "skill": 1.9,
+   "beat": {
+    "S&P 500": 7.7,
+    "bond": 2.1
+   },
+   "money": true,
+   "no_cost": 11.7,
+   "no_cost_t": 2.93,
+   "double_cost": 7.8,
+   "trades": 113,
+   "months": 196,
+   "bond_three_days": 0.38,
+   "fund_three_days": 0.2,
+   "sits": false
+  },
+  "E": {
+   "year": -1.9,
+   "worst": -41.6,
+   "t": -0.49,
+   "skill": -2.4,
+   "beat": {
+    "S&P 500": 6.2,
+    "all stocks": 13.6
+   },
+   "money": false,
+   "no_cost": 3.1,
+   "no_cost_t": 0.53,
+   "double_cost": -9.2,
+   "trades": 629,
+   "won": 51,
+   "a_trade": -0.06,
+   "sits": false
+  },
+  "V": {
+   "year": 9.2,
+   "worst": -35.9,
+   "t": 1.04,
+   "skill": 11.3,
+   "beat": {
+    "S&P 500": 9.2,
+    "SVXY": -0.6
+   },
+   "money": false,
+   "no_cost": 10.4,
+   "no_cost_t": 1.15,
+   "double_cost": 8.0,
+   "trades": 67,
+   "share_of_days": 89,
+   "sits": false
+  },
+  "J": {
+   "year": 6.4,
+   "worst": -57.4,
+   "t": 0.22,
+   "skill": 1.0,
+   "beat": {
+    "S&P 500": 2.5,
+    "all stocks": 11.2
+   },
+   "money": false,
+   "no_cost": 7.0,
+   "no_cost_t": 0.34,
+   "double_cost": 5.9,
+   "trades": 12,
+   "won": 58,
+   "a_trade": 5.36,
+   "each": [
+    {
+     "year": 2002,
+     "names": [
+      "GLW",
+      "CIEN",
+      "VIAV",
+      "AES",
+      "NTAP"
+     ],
+     "gain": -18.7,
+     "fund": -2.5
+    },
+    {
+     "year": 2003,
+     "names": [
+      "WMB",
+      "NVDA",
+      "AES",
+      "SANM",
+      "PKI"
+     ],
+     "gain": 9.0,
+     "fund": -2.0
+    },
+    {
+     "year": 2004,
+     "names": [
+      "NWL",
+      "KSS",
+      "MRK",
+      "LMT",
+      "DTE"
+     ],
+     "gain": 0.7,
+     "fund": 2.3
+    },
+    {
+     "year": 2005,
+     "names": [
+      "CIEN",
+      "SANM",
+      "TER",
+      "THC",
+      "UIS"
+     ],
+     "gain": -20.2,
+     "fund": -2.4
+    },
+    {
+     "year": 2006,
+     "names": [
+      "SANM",
+      "F",
+      "UIS",
+      "NAV",
+      "NYT"
+     ],
+     "gain": 4.9,
+     "fund": 2.5
+    },
+    {
+     "year": 2007,
+     "names": [
+      "JBL",
+      "AMD",
+      "BSX",
+      "EBAY",
+      "KBH"
+     ],
+     "gain": -1.5,
+     "fund": 1.6
+    },
+    {
+     "year": 2008,
+     "names": [
+      "ETFC",
+      "MBI",
+      "PHM",
+      "LEN",
+      "MTG"
+     ],
+     "gain": 18.8,
+     "fund": -6.1
+    },
+    {
+     "year": 2009,
+     "names": [
+      "AIG",
+      "MTW",
+      "CBRE",
+      "CIEN",
+      "TXT"
+     ],
+     "gain": -18.6,
+     "fund": -8.3
+    },
+    {
+     "year": 2010,
+     "names": [
+      "HBAN",
+      "C",
+      "TMUS",
+      "ZION",
+      "KEY"
+     ],
+     "gain": 16.9,
+     "fund": -4.0
+    },
+    {
+     "year": 2011,
+     "names": [
+      "HRB",
+      "PHM",
+      "MU",
+      "WDC",
+      "SWN"
+     ],
+     "gain": 11.2,
+     "fund": 3.2
+    },
+    {
+     "year": 2012,
+     "names": [
+      "FSLR",
+      "NFLX",
+      "BAC",
+      "X",
+      "AIG"
+     ],
+     "gain": 34.2,
+     "fund": 5.1
+    },
+    {
+     "year": 2013,
+     "names": [
+      "AMD",
+      "BBY",
+      "HPQ",
+      "CLF",
+      "PBI"
+     ],
+     "gain": 25.0,
+     "fund": 8.0
+    }
+   ],
+   "sits": false
+  },
+  "O": {
+   "year": -6.3,
+   "worst": -51.7,
+   "t": -2.49,
+   "skill": -17.9,
+   "beat": {
+    "S&P 500": 11.3,
+    "TQQQ": 41.1
+   },
+   "money": false,
+   "no_cost": 40.4,
+   "no_cost_t": 3.1,
+   "double_cost": -99.9,
+   "trades": 2235,
+   "sits": false
+  }
+ },
+ "funds": {
+  "NANC": {
+   "kind": "跟議員買賣",
+   "since": "2023-02-07",
+   "first": [
+    24.6,
+    20.0
+   ],
+   "second": [
+    11.7,
+    12.3
+   ],
+   "all": [
+    18.0,
+    16.1
+   ],
+   "worst": [
+    -21,
+    -19
+   ]
+  },
+  "GOP": {
+   "kind": "跟議員買賣",
+   "since": "2023-02-07",
+   "first": [
+    13.6,
+    20.0
+   ],
+   "second": [
+    13.2,
+    12.3
+   ],
+   "all": [
+    13.4,
+    16.1
+   ],
+   "worst": [
+    -21,
+    -19
+   ]
+  },
+  "GURU": {
+   "kind": "跟對沖基金",
+   "since": "2012-06-05",
+   "first": [
+    11.8,
+    12.4
+   ],
+   "second": [
+    9.7,
+    13.2
+   ],
+   "all": [
+    10.8,
+    12.8
+   ],
+   "worst": [
+    -39,
+    -34
+   ]
+  },
+  "GVIP": {
+   "kind": "跟對沖基金",
+   "since": "2016-11-11",
+   "first": [
+    19.1,
+    15.6
+   ],
+   "second": [
+    9.9,
+    10.3
+   ],
+   "all": [
+    14.4,
+    12.9
+   ],
+   "worst": [
+    -37,
+    -34
+   ]
+  },
+  "BUZZ": {
+   "kind": "網民情緒",
+   "since": "2021-03-04",
+   "first": [
+    -7.8,
+    9.6
+   ],
+   "second": [
+    19.0,
+    15.2
+   ],
+   "all": [
+    4.7,
+    12.3
+   ],
+   "worst": [
+    -57,
+    -25
+   ]
+  },
+  "AIEQ": {
+   "kind": "AI 揀股",
+   "since": "2017-10-18",
+   "first": [
+    5.8,
+    9.6
+   ],
+   "second": [
+    8.2,
+    15.0
+   ],
+   "all": [
+    7.0,
+    12.3
+   ],
+   "worst": [
+    -40,
+    -34
+   ]
+  },
+  "IPO": {
+   "kind": "新股",
+   "since": "2013-10-16",
+   "first": [
+    8.8,
+    8.6
+   ],
+   "second": [
+    4.9,
+    14.9
+   ],
+   "all": [
+    6.9,
+    11.7
+   ],
+   "worst": [
+    -69,
+    -34
+   ]
+  },
+  "FPX": {
+   "kind": "新股",
+   "since": "2006-05-24",
+   "first": [
+    10.9,
+    5.5
+   ],
+   "second": [
+    11.5,
+    12.6
+   ],
+   "all": [
+    11.2,
+    9.0
+   ],
+   "worst": [
+    -56,
+    -56
+   ]
+  },
+  "CSD": {
+   "kind": "分拆股",
+   "since": "2006-12-15",
+   "first": [
+    5.8,
+    4.7
+   ],
+   "second": [
+    11.5,
+    12.6
+   ],
+   "all": [
+    8.6,
+    8.6
+   ],
+   "worst": [
+    -71,
+    -56
+   ]
+  },
+  "PKW": {
+   "kind": "回購股",
+   "since": "2006-12-20",
+   "first": [
+    7.5,
+    4.8
+   ],
+   "second": [
+    10.8,
+    12.6
+   ],
+   "all": [
+    9.1,
+    8.6
+   ],
+   "worst": [
+    -55,
+    -56
+   ]
+  },
+  "MTUM": {
+   "kind": "追強勢股",
+   "since": "2013-04-18",
+   "first": [
+    15.5,
+    12.1
+   ],
+   "second": [
+    10.5,
+    12.2
+   ],
+   "all": [
+    13.0,
+    12.2
+   ],
+   "worst": [
+    -34,
+    -34
+   ]
+  },
+  "SPMO": {
+   "kind": "追強勢股",
+   "since": "2015-10-12",
+   "first": [
+    14.4,
+    13.6
+   ],
+   "second": [
+    17.1,
+    11.0
+   ],
+   "all": [
+    15.7,
+    12.3
+   ],
+   "worst": [
+    -31,
+    -34
+   ]
+  },
+  "PDP": {
+   "kind": "追強勢股",
+   "since": "2007-03-01",
+   "first": [
+    6.1,
+    5.1
+   ],
+   "second": [
+    11.9,
+    12.5
+   ],
+   "all": [
+    9.0,
+    8.7
+   ],
+   "worst": [
+    -59,
+    -56
+   ]
+  },
+  "QMOM": {
+   "kind": "追強勢股",
+   "since": "2015-12-02",
+   "first": [
+    13.4,
+    13.7
+   ],
+   "second": [
+    5.8,
+    10.5
+   ],
+   "all": [
+    9.5,
+    12.1
+   ],
+   "worst": [
+    -40,
+    -34
+   ]
+  },
+  "MMTM": {
+   "kind": "追強勢股",
+   "since": "2012-10-25",
+   "first": [
+    12.0,
+    11.8
+   ],
+   "second": [
+    11.3,
+    13.0
+   ],
+   "all": [
+    11.7,
+    12.4
+   ],
+   "worst": [
+    -34,
+    -34
+   ]
+  },
+  "JMOM": {
+   "kind": "追強勢股",
+   "since": "2017-11-09",
+   "first": [
+    10.6,
+    10.7
+   ],
+   "second": [
+    16.2,
+    13.8
+   ],
+   "all": [
+    13.3,
+    12.2
+   ],
+   "worst": [
+    -34,
+    -34
+   ]
+  },
+  "FDMO": {
+   "kind": "追強勢股",
+   "since": "2016-09-15",
+   "first": [
+    15.8,
+    16.0
+   ],
+   "second": [
+    9.7,
+    9.6
+   ],
+   "all": [
+    12.7,
+    12.8
+   ],
+   "worst": [
+    -34,
+    -34
+   ]
+  },
+  "VFMO": {
+   "kind": "追強勢股",
+   "since": "2018-02-16",
+   "first": [
+    8.3,
+    8.9
+   ],
+   "second": [
+    15.6,
+    15.0
+   ],
+   "all": [
+    11.9,
+    11.9
+   ],
+   "worst": [
+    -37,
+    -34
+   ]
+  },
+  "DWAS": {
+   "kind": "追強勢股",
+   "since": "2012-07-19",
+   "first": [
+    9.9,
+    11.0
+   ],
+   "second": [
+    11.0,
+    13.7
+   ],
+   "all": [
+    10.4,
+    12.4
+   ],
+   "worst": [
+    -46,
+    -34
+   ]
+  },
+  "FV": {
+   "kind": "板塊輪換",
+   "since": "2014-03-06",
+   "first": [
+    8.6,
+    8.9
+   ],
+   "second": [
+    12.5,
+    13.7
+   ],
+   "all": [
+    10.5,
+    11.3
+   ],
+   "worst": [
+    -34,
+    -34
+   ]
+  },
+  "FVC": {
+   "kind": "板塊輪換",
+   "since": "2016-03-18",
+   "first": [
+    11.7,
+    15.3
+   ],
+   "second": [
+    2.2,
+    10.2
+   ],
+   "all": [
+    6.8,
+    12.7
+   ],
+   "worst": [
+    -31,
+    -34
+   ]
+  },
+  "FCTR": {
+   "kind": "板塊輪換",
+   "since": "2018-08-02",
+   "first": [
+    7.1,
+    5.8
+   ],
+   "second": [
+    4.3,
+    18.9
+   ],
+   "all": [
+    5.7,
+    12.2
+   ],
+   "worst": [
+    -39,
+    -34
+   ]
+  },
+  "DYNF": {
+   "kind": "板塊輪換",
+   "since": "2019-03-21",
+   "first": [
+    6.7,
+    10.0
+   ],
+   "second": [
+    19.9,
+    16.2
+   ],
+   "all": [
+    13.1,
+    13.1
+   ],
+   "worst": [
+    -35,
+    -34
+   ]
+  },
+  "PTLC": {
+   "kind": "睇平均線入市離市",
+   "since": "2015-06-12",
+   "first": [
+    5.7,
+    11.4
+   ],
+   "second": [
+    9.4,
+    11.7
+   ],
+   "all": [
+    7.5,
+    11.5
+   ],
+   "worst": [
+    -27,
+    -34
+   ]
+  },
+  "LFEQ": {
+   "kind": "睇平均線入市離市",
+   "since": "2017-10-09",
+   "first": [
+    8.8,
+    10.4
+   ],
+   "second": [
+    11.1,
+    14.3
+   ],
+   "all": [
+    9.9,
+    12.3
+   ],
+   "worst": [
+    -35,
+    -34
+   ]
+  },
+  "BOUT": {
+   "kind": "突破",
+   "since": "2018-09-13",
+   "first": [
+    5.3,
+    7.0
+   ],
+   "second": [
+    5.5,
+    17.1
+   ],
+   "all": [
+    5.4,
+    11.9
+   ],
+   "worst": [
+    -37,
+    -34
+   ]
+  },
+  "FFTY": {
+   "kind": "突破",
+   "since": "2015-04-09",
+   "first": [
+    12.3,
+    11.4
+   ],
+   "second": [
+    -8.4,
+    11.4
+   ],
+   "all": [
+    1.4,
+    11.4
+   ],
+   "worst": [
+    -61,
+    -34
+   ]
+  },
+  "ARKK": {
+   "kind": "創新股",
+   "since": "2014-10-31",
+   "first": [
+    31.3,
+    10.2
+   ],
+   "second": [
+    -5.1,
+    12.4
+   ],
+   "all": [
+    11.6,
+    11.3
+   ],
+   "worst": [
+    -81,
+    -34
+   ]
+  }
+ },
+ "second": {
+  "Q": {
+   "year": 21.3,
+   "worst": -53.5,
+   "t": 0.93,
+   "skill": 5.7,
+   "beat": {
+    "S&P 500": 14.1
+   },
+   "money": true,
+   "no_cost": 21.7,
+   "no_cost_t": 0.96,
+   "double_cost": 21.0,
+   "trades": 12,
+   "won": 75,
+   "a_trade": 7.63,
+   "t_trades": 1.46,
+   "harsh": {
+    "year": 20.0,
+    "t_trades": 1.28,
+    "money": true,
+    "trades": 12
+   },
+   "fee_40": 20.7,
+   "other_days": {
+    "-3/+6": [
+     8.47,
+     1.74
+    ],
+    "-3/+8": [
+     7.99,
+     1.48
+    ],
+    "-3/+10": [
+     9.23,
+     1.81
+    ],
+    "-5/+6": [
+     8.33,
+     1.68
+    ],
+    "-5/+8": [
+     7.63,
+     1.46
+    ],
+    "-5/+10": [
+     8.95,
+     1.8
+    ],
+    "-8/+6": [
+     7.8,
+     1.56
+    ],
+    "-8/+8": [
+     7.33,
+     1.36
+    ],
+    "-8/+10": [
+     8.5,
+     1.7
+    ]
+   },
+   "each": [
+    {
+     "parent": "CBS",
+     "share": "ETM",
+     "last": "2017-11-16",
+     "put": 4885,
+     "back": 5955,
+     "gain": 21.82,
+     "fund": 2.12
+    },
+    {
+     "parent": "FTV",
+     "share": "AIMC",
+     "last": "2018-09-25",
+     "put": 6621,
+     "back": 7027,
+     "gain": 6.06,
+     "fund": 0.11
+    },
+    {
+     "parent": "LLY",
+     "share": "ELAN",
+     "last": "2019-03-08",
+     "put": 6744,
+     "back": 7727,
+     "gain": 14.49,
+     "fund": 0.68
+    },
+    {
+     "parent": "DHR",
+     "share": "NVST",
+     "last": "2019-12-13",
+     "put": 8715,
+     "back": 9868,
+     "gain": 13.16,
+     "fund": 2.47
+    },
+    {
+     "parent": "MCK",
+     "share": "CHNG",
+     "last": "2020-03-09",
+     "put": 9060,
+     "back": 4932,
+     "gain": -45.6,
+     "fund": -19.72
+    },
+    {
+     "parent": "ECL",
+     "share": "CHX",
+     "last": "2020-06-02",
+     "put": 6330,
+     "back": 8383,
+     "gain": 32.36,
+     "fund": 2.16
+    },
+    {
+     "parent": "DD",
+     "share": "IFF",
+     "last": "2021-01-29",
+     "put": 7920,
+     "back": 9103,
+     "gain": 14.86,
+     "fund": 2.65
+    },
+    {
+     "parent": "MMM",
+     "share": "NEOG",
+     "last": "2022-08-31",
+     "put": 12541,
+     "back": 10660,
+     "gain": -15.04,
+     "fund": -2.43
+    },
+    {
+     "parent": "JNJ",
+     "share": "KVUE",
+     "last": "2023-08-18",
+     "put": 11901,
+     "back": 13083,
+     "gain": 9.87,
+     "fund": 1.32
+    },
+    {
+     "parent": "CMI",
+     "share": "ATMU",
+     "last": "2024-03-13",
+     "put": 14925,
+     "back": 19944,
+     "gain": 33.55,
+     "fund": 1.88
+    },
+    {
+     "parent": "LEN",
+     "share": "MRP",
+     "last": "2025-11-21",
+     "put": 12028,
+     "back": 13089,
+     "gain": 8.76,
+     "fund": 3.06
+    },
+    {
+     "parent": "MDT",
+     "share": "MMED",
+     "last": "2026-10-09",
+     "put": 8568,
+     "back": 7868,
+     "gain": -8.24,
+     "fund": 0.14
+    }
+   ],
+   "pass": false
+  },
+  "T2": {
+   "year": 17.9,
+   "worst": -33.0,
+   "t": 1.2,
+   "skill": 6.5,
+   "beat": {
+    "S&P 500": 16.1,
+    "bond": -21.2
+   },
+   "money": true,
+   "no_cost": 21.3,
+   "no_cost_t": 1.73,
+   "double_cost": 14.4,
+   "trades": 95,
+   "months": 95,
+   "bond_three_days": 0.58,
+   "fund_three_days": 0.15,
+   "pass": false
+  }
+ }
+}
