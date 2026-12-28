@@ -1,0 +1,1235 @@
+{
+ "first": {
+  "F": {
+   "year": 115.1,
+   "worst": -39.8,
+   "t": -0.95,
+   "skill": -12.2,
+   "beat": {
+    "S&P 500": 25.6,
+    "Nasdaq-100": 39.4
+   },
+   "money": true,
+   "moves": 25,
+   "no_cost": 118.5,
+   "double_cost": 111.8,
+   "same_close": {
+    "year": 123.9,
+    "worst": -34.5,
+    "t": 0.04,
+    "skill": 0.7,
+    "beat": {
+     "S&P 500": 25.8,
+     "Nasdaq-100": 39.7
+    },
+    "money": true,
+    "moves": 25
+   },
+   "TQQQ_held": 118.1,
+   "TQQQ_worst": -41.9,
+   "days_in": {
+    "TQQQ": 468,
+    "UVXY": 16,
+    "SQQQ": 10,
+    "TLT": 5,
+    "TECL": 2,
+    "UPRO": 1
+   },
+   "sits": false
+  },
+  "M": {
+   "year": -0.1,
+   "worst": -22.5,
+   "t": -0.6,
+   "skill": -4.7,
+   "beat": {
+    "S&P 500": 9.7,
+    "all stocks": 9.6
+   },
+   "money": false,
+   "no_cost": 6.2,
+   "no_cost_t": 0.17,
+   "double_cost": -6.9,
+   "sits": false
+  },
+  "W03": {
+   "year": -3.9,
+   "worst": -21.8,
+   "t": -1.25,
+   "skill": -4.6,
+   "beat": {
+    "S&P 500": 9.7,
+    "all stocks": 9.6
+   },
+   "money": false,
+   "no_cost": -0.4,
+   "no_cost_t": -0.28,
+   "double_cost": -7.5,
+   "trades": 140,
+   "won": 39,
+   "a_trade": -0.45,
+   "2000_most_traded": {
+    "year": -5.5,
+    "worst": -37.0,
+    "t": -0.49,
+    "beat": {
+     "S&P 500": 9.7,
+     "all stocks": 4.6
+    },
+    "no_cost": 2.8,
+    "no_cost_t": 0.56,
+    "trades": 342,
+    "won": 38
+   },
+   "sits": false
+  },
+  "W12": {
+   "year": -5.4,
+   "worst": -29.4,
+   "t": -1.26,
+   "skill": -8.1,
+   "beat": {
+    "S&P 500": 9.7,
+    "all stocks": 9.6
+   },
+   "money": false,
+   "no_cost": -1.4,
+   "no_cost_t": -0.65,
+   "double_cost": -9.5,
+   "trades": 157,
+   "won": 43,
+   "a_trade": -0.92,
+   "2000_most_traded": {
+    "year": -11.5,
+    "worst": -40.6,
+    "t": -1.6,
+    "beat": {
+     "S&P 500": 9.7,
+     "all stocks": 4.6
+    },
+    "no_cost": -7.6,
+    "no_cost_t": -1.05,
+    "trades": 170,
+    "won": 39
+   },
+   "sits": false
+  },
+  "W13": {
+   "year": 1.3,
+   "worst": -23.8,
+   "t": -0.09,
+   "skill": -0.8,
+   "beat": {
+    "S&P 500": 9.7,
+    "all stocks": 9.6
+   },
+   "money": false,
+   "no_cost": 5.3,
+   "no_cost_t": 0.38,
+   "double_cost": -3.0,
+   "trades": 166,
+   "won": 31,
+   "a_trade": 0.05,
+   "2000_most_traded": {
+    "year": -14.3,
+    "worst": -54.7,
+    "t": -1.09,
+    "beat": {
+     "S&P 500": 9.7,
+     "all stocks": 4.6
+    },
+    "no_cost": -8.8,
+    "no_cost_t": -0.64,
+    "trades": 229,
+    "won": 24
+   },
+   "sits": false
+  },
+  "W14": {
+   "year": -7.1,
+   "worst": -32.5,
+   "t": -1.31,
+   "skill": -9.4,
+   "beat": {
+    "S&P 500": 9.7,
+    "all stocks": 9.6
+   },
+   "money": false,
+   "no_cost": -0.3,
+   "no_cost_t": -0.35,
+   "double_cost": -14.7,
+   "trades": 242,
+   "won": 43,
+   "a_trade": -0.59,
+   "2000_most_traded": {
+    "year": -7.2,
+    "worst": -41.6,
+    "t": -0.69,
+    "beat": {
+     "S&P 500": 9.7,
+     "all stocks": 4.6
+    },
+    "no_cost": 0.0,
+    "no_cost_t": 0.0,
+    "trades": 304,
+    "won": 41
+   },
+   "sits": false
+  },
+  "W16": {
+   "year": -9.4,
+   "worst": -30.6,
+   "t": -1.93,
+   "skill": -12.3,
+   "beat": {
+    "S&P 500": 9.7,
+    "all stocks": 9.6
+   },
+   "money": false,
+   "no_cost": -2.3,
+   "no_cost_t": -0.77,
+   "double_cost": -17.3,
+   "trades": 274,
+   "won": 33,
+   "a_trade": -0.66,
+   "2000_most_traded": {
+    "year": 2.1,
+    "worst": -20.0,
+    "t": 0.38,
+    "beat": {
+     "S&P 500": 9.7,
+     "all stocks": 4.6
+    },
+    "no_cost": 9.0,
+    "no_cost_t": 1.11,
+    "trades": 274,
+    "won": 33
+   },
+   "sits": false
+  },
+  "W17": {
+   "year": -4.1,
+   "worst": -24.1,
+   "t": -0.78,
+   "skill": -6.0,
+   "beat": {
+    "S&P 500": 9.7,
+    "all stocks": 9.6
+   },
+   "money": false,
+   "no_cost": 4.8,
+   "no_cost_t": 0.37,
+   "double_cost": -14.1,
+   "trades": 329,
+   "won": 36,
+   "a_trade": -0.23,
+   "2000_most_traded": {
+    "year": -13.6,
+    "worst": -51.4,
+    "t": -0.88,
+    "beat": {
+     "S&P 500": 9.7,
+     "all stocks": 4.6
+    },
+    "no_cost": -2.9,
+    "no_cost_t": -0.01,
+    "trades": 439,
+    "won": 28
+   },
+   "sits": false
+  },
+  "W18": {
+   "year": -2.2,
+   "worst": -25.9,
+   "t": -0.63,
+   "skill": -4.4,
+   "beat": {
+    "S&P 500": 9.7,
+    "all stocks": 9.6
+   },
+   "money": false,
+   "no_cost": 2.3,
+   "no_cost_t": 0.02,
+   "double_cost": -7.0,
+   "trades": 172,
+   "won": 41,
+   "a_trade": -0.39,
+   "2000_most_traded": {
+    "year": -7.9,
+    "worst": -38.4,
+    "t": -0.77,
+    "beat": {
+     "S&P 500": 9.7,
+     "all stocks": 4.6
+    },
+    "no_cost": -2.2,
+    "no_cost_t": -0.16,
+    "trades": 230,
+    "won": 40
+   },
+   "sits": false
+  },
+  "W19": {
+   "year": -4.8,
+   "worst": -27.4,
+   "t": -0.95,
+   "skill": -7.7,
+   "beat": {
+    "S&P 500": 9.7,
+    "all stocks": 9.6
+   },
+   "money": false,
+   "no_cost": -1.6,
+   "no_cost_t": -0.55,
+   "double_cost": -8.2,
+   "trades": 142,
+   "won": 29,
+   "a_trade": -0.76,
+   "2000_most_traded": {
+    "year": -4.1,
+    "worst": -36.4,
+    "t": -0.2,
+    "beat": {
+     "S&P 500": 9.7,
+     "all stocks": 4.6
+    },
+    "no_cost": -0.9,
+    "no_cost_t": 0.11,
+    "trades": 155,
+    "won": 28
+   },
+   "sits": false
+  },
+  "W21": {
+   "year": -7.3,
+   "worst": -33.5,
+   "t": -1.62,
+   "skill": -10.2,
+   "beat": {
+    "S&P 500": 9.7,
+    "all stocks": 9.6
+   },
+   "money": false,
+   "no_cost": 0.4,
+   "no_cost_t": -0.36,
+   "double_cost": -16.1,
+   "trades": 288,
+   "won": 42,
+   "a_trade": -0.47,
+   "2000_most_traded": {
+    "year": -6.4,
+    "worst": -26.1,
+    "t": -1.05,
+    "beat": {
+     "S&P 500": 9.7,
+     "all stocks": 4.6
+    },
+    "no_cost": 2.6,
+    "no_cost_t": 0.21,
+    "trades": 322,
+    "won": 45
+   },
+   "sits": false
+  },
+  "W22": {
+   "year": -15.9,
+   "worst": -46.9,
+   "t": -2.9,
+   "skill": -22.1,
+   "beat": {
+    "S&P 500": 9.7,
+    "all stocks": 9.6
+   },
+   "money": false,
+   "no_cost": 9.4,
+   "no_cost_t": 0.54,
+   "double_cost": -64.4,
+   "trades": 961,
+   "won": 56,
+   "a_trade": -0.29,
+   "2000_most_traded": {
+    "year": -30.4,
+    "worst": -71.3,
+    "t": -4.76,
+    "beat": {
+     "S&P 500": 9.7,
+     "all stocks": 4.6
+    },
+    "no_cost": -3.3,
+    "no_cost_t": -0.54,
+    "trades": 1074,
+    "won": 51
+   },
+   "sits": false
+  },
+  "W23": {
+   "year": -4.9,
+   "worst": -28.3,
+   "t": -0.96,
+   "skill": -6.9,
+   "beat": {
+    "S&P 500": 9.7,
+    "all stocks": 9.6
+   },
+   "money": false,
+   "no_cost": 2.6,
+   "no_cost_t": 0.09,
+   "double_cost": -13.4,
+   "trades": 274,
+   "won": 37,
+   "a_trade": -0.45,
+   "2000_most_traded": {
+    "year": -17.0,
+    "worst": -58.1,
+    "t": -1.52,
+    "beat": {
+     "S&P 500": 9.7,
+     "all stocks": 4.6
+    },
+    "no_cost": -8.4,
+    "no_cost_t": -0.59,
+    "trades": 370,
+    "won": 30
+   },
+   "sits": false
+  },
+  "B1": {
+   "year": 9.9,
+   "worst": -58.5,
+   "t": 0.8,
+   "skill": 14.5,
+   "beat": {
+    "the coin": -11.4,
+    "S&P 500": 8.3
+   },
+   "money": true,
+   "share_of_days": 46,
+   "trades": 52,
+   "no_cost": 13.2,
+   "sits": false
+  },
+  "B2": {
+   "year": 20.1,
+   "worst": -55.2,
+   "t": 0.68,
+   "skill": 16.4,
+   "beat": {
+    "the coin": 6.7,
+    "S&P 500": 8.3
+   },
+   "money": true,
+   "share_of_days": 50,
+   "trades": 56,
+   "no_cost": 23.9,
+   "sits": false
+  },
+  "G": {
+   "each": {
+    "ADXMomentum": {
+     "frame": "1h",
+     "year": -34.9,
+     "worst": -66.8,
+     "t": -0.78,
+     "skill": -30.0,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 2314,
+     "won": 87,
+     "a_trade": -0.05,
+     "fee_only": 123.8,
+     "fee_only_t": 1.96,
+     "sits": false
+    },
+    "ASDTSRockwellTrading": {
+     "frame": "5m",
+     "year": -98.0,
+     "worst": -99.7,
+     "t": -1.44,
+     "skill": -252.7,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 4588,
+     "won": 16,
+     "a_trade": -0.38,
+     "fee_only": -98.0,
+     "fee_only_t": -2.05,
+     "sits": false
+    },
+    "AdxSmas": {
+     "frame": "1h",
+     "year": -76.0,
+     "worst": -89.0,
+     "t": -5.0,
+     "skill": -137.4,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 1098,
+     "won": 39,
+     "a_trade": -0.49,
+     "fee_only": -61.1,
+     "fee_only_t": -3.23,
+     "sits": false
+    },
+    "AverageStrategy": {
+     "frame": "4h",
+     "year": -44.9,
+     "worst": -70.3,
+     "t": -2.49,
+     "skill": -69.5,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 348,
+     "won": 28,
+     "a_trade": -0.61,
+     "fee_only": -36.1,
+     "fee_only_t": -2.0,
+     "sits": false
+    },
+    "AwesomeMacd": {
+     "frame": "1h",
+     "year": -55.5,
+     "worst": -72.5,
+     "t": -2.09,
+     "skill": -66.4,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 599,
+     "won": 31,
+     "a_trade": -0.5,
+     "fee_only": -25.9,
+     "fee_only_t": -0.42,
+     "sits": false
+    },
+    "Bandtastic": {
+     "frame": "15m",
+     "year": -97.0,
+     "worst": -99.5,
+     "t": -11.38,
+     "skill": -336.5,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 3790,
+     "won": 55,
+     "a_trade": -0.39,
+     "fee_only": -82.5,
+     "fee_only_t": -5.78,
+     "sits": false
+    },
+    "BbandRsi": {
+     "frame": "1h",
+     "year": -31.2,
+     "worst": -72.1,
+     "t": -1.36,
+     "skill": -42.1,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 242,
+     "won": 63,
+     "a_trade": -0.32,
+     "fee_only": -24.4,
+     "fee_only_t": -1.06,
+     "sits": false
+    },
+    "BinHV27": {
+     "frame": "5m",
+     "year": -84.2,
+     "worst": -93.8,
+     "t": -7.01,
+     "skill": -170.2,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 2123,
+     "won": 49,
+     "a_trade": -0.42,
+     "fee_only": -65.9,
+     "fee_only_t": -3.83,
+     "sits": false
+    },
+    "CMCWinner": {
+     "frame": "15m",
+     "year": -84.6,
+     "worst": -94.2,
+     "t": -6.3,
+     "skill": -178.6,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 1578,
+     "won": 55,
+     "a_trade": -0.52,
+     "fee_only": -72.3,
+     "fee_only_t": -4.19,
+     "sits": false
+    },
+    "ClucMay72018": {
+     "frame": "5m",
+     "year": -65.8,
+     "worst": -80.2,
+     "t": -1.04,
+     "skill": -50.3,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 810,
+     "won": 71,
+     "a_trade": -0.6,
+     "fee_only": -53.4,
+     "fee_only_t": -0.59,
+     "sits": false
+    },
+    "CofiBitStrategy": {
+     "frame": "5m",
+     "year": -98.0,
+     "worst": -99.7,
+     "t": -2.48,
+     "skill": -313.3,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 4378,
+     "won": 24,
+     "a_trade": -0.4,
+     "fee_only": -98.0,
+     "fee_only_t": -4.48,
+     "sits": false
+    },
+    "CombinedBinHAndCluc": {
+     "frame": "5m",
+     "year": -66.8,
+     "worst": -81.2,
+     "t": -1.8,
+     "skill": -69.9,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 683,
+     "won": 66,
+     "a_trade": -0.68,
+     "fee_only": -51.9,
+     "fee_only_t": -1.1,
+     "sits": false
+    },
+    "Diamond": {
+     "frame": "5m",
+     "year": -30.8,
+     "worst": -56.0,
+     "t": -2.37,
+     "skill": -40.6,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 534,
+     "won": 65,
+     "a_trade": -0.26,
+     "fee_only": -19.7,
+     "fee_only_t": -1.75,
+     "sits": false
+    },
+    "EMASkipPump": {
+     "frame": "5m",
+     "year": -98.0,
+     "worst": -99.7,
+     "t": -2.92,
+     "skill": -311.7,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 3409,
+     "won": 45,
+     "a_trade": -0.5,
+     "fee_only": -98.0,
+     "fee_only_t": -4.34,
+     "sits": false
+    },
+    "GodStra": {
+     "frame": "12h",
+     "year": -15.6,
+     "worst": -34.1,
+     "t": -0.71,
+     "skill": -10.1,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 43,
+     "won": 72,
+     "a_trade": -1.09,
+     "fee_only": -10.5,
+     "fee_only_t": -0.36,
+     "sits": false
+    },
+    "Heracles": {
+     "frame": "4h",
+     "year": -6.5,
+     "worst": -57.7,
+     "t": -1.47,
+     "skill": -39.7,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 143,
+     "won": 68,
+     "a_trade": 0.12,
+     "fee_only": -6.9,
+     "fee_only_t": -1.58,
+     "sits": false
+    },
+    "HourBasedStrategy": {
+     "frame": "1h",
+     "year": -86.1,
+     "worst": -96.2,
+     "t": -3.22,
+     "skill": -171.0,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 857,
+     "won": 58,
+     "a_trade": -0.94,
+     "fee_only": -72.0,
+     "fee_only_t": -2.11,
+     "sits": false
+    },
+    "MACDStrategy": {
+     "frame": "5m",
+     "year": -67.3,
+     "worst": -85.7,
+     "t": -3.81,
+     "skill": -97.1,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 612,
+     "won": 94,
+     "a_trade": -0.64,
+     "fee_only": -54.3,
+     "fee_only_t": -2.53,
+     "sits": false
+    },
+    "MACDStrategy_crossed": {
+     "frame": "5m",
+     "year": -71.4,
+     "worst": -84.9,
+     "t": -3.8,
+     "skill": -115.0,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 637,
+     "won": 88,
+     "a_trade": -0.75,
+     "fee_only": -61.9,
+     "fee_only_t": -2.84,
+     "sits": false
+    },
+    "MultiMa": {
+     "frame": "4h",
+     "year": 7.0,
+     "worst": -49.3,
+     "t": 0.2,
+     "skill": 6.0,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 200,
+     "won": 58,
+     "a_trade": 0.31,
+     "fee_only": 25.6,
+     "fee_only_t": 0.76,
+     "sits": false
+    },
+    "MultiRSI": {
+     "frame": "5m",
+     "year": -98.0,
+     "worst": -99.7,
+     "t": -4.68,
+     "skill": -351.5,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 4262,
+     "won": 45,
+     "a_trade": -0.41,
+     "fee_only": -96.9,
+     "fee_only_t": -9.19,
+     "sits": false
+    },
+    "PatternRecognition": {
+     "frame": "1d",
+     "year": 11.8,
+     "worst": -60.8,
+     "t": 0.35,
+     "skill": 11.5,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 121,
+     "won": 78,
+     "a_trade": 1.15,
+     "fee_only": 7.2,
+     "fee_only_t": 0.31,
+     "sits": false
+    },
+    "PowerTower": {
+     "frame": "5m",
+     "year": -72.3,
+     "worst": -88.1,
+     "t": -4.25,
+     "skill": -101.6,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 1281,
+     "won": 66,
+     "a_trade": -0.29,
+     "fee_only": -57.8,
+     "fee_only_t": -1.83,
+     "sits": false
+    },
+    "Quickie": {
+     "frame": "5m",
+     "year": -49.8,
+     "worst": -67.9,
+     "t": -3.32,
+     "skill": -81.9,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 616,
+     "won": 94,
+     "a_trade": -0.33,
+     "fee_only": -34.2,
+     "fee_only_t": -1.84,
+     "sits": false
+    },
+    "ReinforcedAverageStrategy": {
+     "frame": "4h",
+     "year": -13.1,
+     "worst": -35.4,
+     "t": -0.07,
+     "skill": -1.6,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 171,
+     "won": 30,
+     "a_trade": -0.19,
+     "fee_only": -6.6,
+     "fee_only_t": 0.23,
+     "sits": false
+    },
+    "ReinforcedQuickie": {
+     "frame": "5m",
+     "year": -67.8,
+     "worst": -81.8,
+     "t": -7.01,
+     "skill": -109.9,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 1482,
+     "won": 62,
+     "a_trade": -0.37,
+     "fee_only": -46.0,
+     "fee_only_t": -3.73,
+     "sits": false
+    },
+    "Simple": {
+     "frame": "5m",
+     "year": -65.6,
+     "worst": -86.5,
+     "t": -3.04,
+     "skill": -96.0,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 1689,
+     "won": 85,
+     "a_trade": -0.21,
+     "fee_only": -8.8,
+     "fee_only_t": 0.18,
+     "sits": false
+    },
+    "SmoothOperator": {
+     "frame": "5m",
+     "year": -93.7,
+     "worst": -98.5,
+     "t": -8.66,
+     "skill": -261.7,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 2586,
+     "won": 54,
+     "a_trade": -0.45,
+     "fee_only": -80.3,
+     "fee_only_t": -4.95,
+     "sits": false
+    },
+    "Strategy001": {
+     "frame": "5m",
+     "year": -83.3,
+     "worst": -93.8,
+     "t": -6.48,
+     "skill": -170.3,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 1646,
+     "won": 86,
+     "a_trade": -0.43,
+     "fee_only": -68.0,
+     "fee_only_t": -4.25,
+     "sits": false
+    },
+    "Strategy001_custom_exit": {
+     "frame": "5m",
+     "year": -91.0,
+     "worst": -97.4,
+     "t": -7.91,
+     "skill": -233.6,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 2393,
+     "won": 90,
+     "a_trade": -0.42,
+     "fee_only": -79.5,
+     "fee_only_t": -5.37,
+     "sits": false
+    },
+    "Strategy002": {
+     "frame": "5m",
+     "year": -54.1,
+     "worst": -73.5,
+     "t": -3.41,
+     "skill": -77.8,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 678,
+     "won": 89,
+     "a_trade": -0.48,
+     "fee_only": -47.0,
+     "fee_only_t": -2.77,
+     "sits": false
+    },
+    "Strategy003": {
+     "frame": "5m",
+     "year": -80.5,
+     "worst": -91.6,
+     "t": -5.61,
+     "skill": -157.8,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 1131,
+     "won": 88,
+     "a_trade": -0.61,
+     "fee_only": -69.6,
+     "fee_only_t": -4.18,
+     "sits": false
+    },
+    "Strategy004": {
+     "frame": "5m",
+     "year": -75.5,
+     "worst": -88.9,
+     "t": -4.02,
+     "skill": -136.4,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 1300,
+     "won": 89,
+     "a_trade": -0.45,
+     "fee_only": -56.9,
+     "fee_only_t": -2.57,
+     "sits": false
+    },
+    "Strategy005": {
+     "frame": "5m",
+     "year": -77.6,
+     "worst": -90.3,
+     "t": -4.28,
+     "skill": -136.3,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 965,
+     "won": 80,
+     "a_trade": -0.61,
+     "fee_only": -67.1,
+     "fee_only_t": -3.07,
+     "sits": false
+    },
+    "Supertrend": {
+     "frame": "1h",
+     "year": -41.3,
+     "worst": -65.1,
+     "t": -1.63,
+     "skill": -57.0,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 933,
+     "won": 59,
+     "a_trade": -0.17,
+     "fee_only": -1.7,
+     "fee_only_t": -0.25,
+     "sits": false
+    },
+    "SwingHighToSky": {
+     "frame": "15m",
+     "year": -60.4,
+     "worst": -82.9,
+     "t": -4.0,
+     "skill": -94.8,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 620,
+     "won": 67,
+     "a_trade": -0.52,
+     "fee_only": -47.7,
+     "fee_only_t": -2.89,
+     "sits": false
+    },
+    "TDSequentialStrategy": {
+     "frame": "1h",
+     "year": -79.9,
+     "worst": -92.8,
+     "t": -3.93,
+     "skill": -168.7,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 917,
+     "won": 44,
+     "a_trade": -0.69,
+     "fee_only": -70.0,
+     "fee_only_t": -3.11,
+     "sits": false
+    },
+    "UniversalMACD": {
+     "frame": "5m",
+     "year": 1.1,
+     "worst": -37.5,
+     "t": 0.4,
+     "skill": 10.4,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 420,
+     "won": 72,
+     "a_trade": 0.08,
+     "fee_only": 10.4,
+     "fee_only_t": 0.71,
+     "sits": false
+    },
+    "hlhb": {
+     "frame": "4h",
+     "year": -45.2,
+     "worst": -68.1,
+     "t": -1.64,
+     "skill": -47.8,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 279,
+     "won": 79,
+     "a_trade": -0.84,
+     "fee_only": -38.7,
+     "fee_only_t": -1.42,
+     "sits": false
+    },
+    "mabStra": {
+     "frame": "4h",
+     "year": -82.3,
+     "worst": -95.8,
+     "t": -2.19,
+     "skill": -140.1,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false,
+     "trades": 370,
+     "won": 46,
+     "a_trade": -2.47,
+     "fee_only": -78.9,
+     "fee_only_t": -2.18,
+     "sits": false
+    }
+   },
+   "summary": {
+    "ran": 40,
+    "made_money": 3,
+    "ahead_of_bitcoin": 0,
+    "ahead_of_everything": 0,
+    "middle_year": -67.55,
+    "made_money_fee_only": 4,
+    "ahead_of_bitcoin_fee_only": 1,
+    "middle_total": -81.5,
+    "all_together": {
+     "year": -55.0,
+     "worst": -72.5,
+     "t": -6.7,
+     "skill": -79.2,
+     "beat": {
+      "Bitcoin": 86.1,
+      "all coins": -19.4,
+      "S&P 500": 20.7
+     },
+     "money": false
+    },
+    "coins": [
+     "BTC",
+     "ETH",
+     "SOL",
+     "XRP",
+     "AVAX",
+     "BNB",
+     "ADA",
+     "DOGE",
+     "OP",
+     "TIA",
+     "MATIC",
+     "ARB",
+     "LINK",
+     "INJ",
+     "DOT",
+     "NEAR",
+     "RUNE",
+     "SEI",
+     "LUNC",
+     "DYDX"
+    ]
+   }
+  }
+ }
+}

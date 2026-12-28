@@ -146,3 +146,76 @@ hundred one through both.
   the t of an average rule at this pot size.
 - **Coins:** all 40 run. The pot's value rebuilt from the orders equals the bot's own account, every purchase is made at the open of a bar, and
   no strategy changes a decision when all later prices change.
+
+## Result (added 2026-12-28, after the runs; nothing above was changed)
+**None of the 55 passes. None even reaches the second period, which stays closed; its five-minute coin prices were not downloaded.**
+
+### The 40 coin strategies, 2024-01-01 to 2025-06-30
+| | at 0.2% a side (decides) | at 0.1%, the exchange's fee alone |
+|---|---|---|
+| made money | 3 of 40 | 4 of 40 |
+| made more than holding Bitcoin (+153%) | 0 | 1 |
+| lost more than half of the pot | 31 | |
+| lost more than nine tenths | 14 | |
+| the middle one, over the 18 months | -81.5% | -68.6% |
+| highest t (2.0 needed) | 0.40 | 1.96 |
+
+- Holding the same 20 coins in equal parts lost 28%. 34 of the 40 did worse than that. The S&P 500 made 33%.
+- Even before any cost the middle strategy's average trade moved -0.04%; it was above zero for 16 of 40, and above the 0.4% that buying and
+  selling cost for 4.
+- The best: PatternRecognition +11.8% a year (t 0.35), MultiMa +7.0% (0.20), UniversalMACD +1.1% (0.40).
+- ADXMomentum shows what slippage does: 2,314 trades, 87% of them won. With the exchange's fee alone +124% a year and t 1.96, just short of
+  the mark; with 0.1% slippage on top -35% a year. The best of 40 has a t of about 2 by luck alone.
+
+What seven authors had written into their own files, from the time before publication, and what came after:
+| | in the file | the 18 months here |
+|---|---|---|
+| HourBasedStrategy | +427% to +4,112% in 100 days | -94.8% |
+| PatternRecognition | +542% | +18.2% |
+| GodStra | +196% | -22.4% |
+| Bandtastic | +120% | -99.5% |
+| Diamond | up to +74% | -42.4% |
+| MultiMa | +73% | +10.7% |
+| Heracles | +49% | -9.6% |
+
+### The others
+| | after costs, a year | S&P 500 | other market | t | worst fall | before costs, a year |
+|---|---|---|---|---|---|---|
+| F TQQQ For The Long Term, 2023 and 2024 | +115.1% | +25.6% | Nasdaq-100 +39.4% | -0.95 | -40% | +118.5% |
+| M Stocks on the Move, 2021 to 2023 | -0.1% | +9.7% | all members +9.6% | -0.60 | -23% | +6.2% |
+| W03 | -3.9% | +9.7% | +9.6% | -1.25 | -22% | -0.4% |
+| W12 | -5.4% | | | -1.26 | -29% | -1.4% |
+| W13 | +1.3% | | | -0.09 | -24% | +5.3% |
+| W14 | -7.1% | | | -1.31 | -33% | -0.3% |
+| W16 | -9.4% | | | -1.93 | -31% | -2.3% |
+| W17 | -4.1% | | | -0.78 | -24% | +4.8% |
+| W18 | -2.2% | | | -0.63 | -26% | +2.3% |
+| W19 | -4.8% | | | -0.95 | -27% | -1.6% |
+| W21 | -7.3% | | | -1.62 | -34% | +0.4% |
+| W22 | -15.9% | | | -2.90 | -47% | +9.4% |
+| W23 | -4.9% | | | -0.96 | -28% | +2.6% |
+| B1 Bitcoin above its 50-day average, 2021-04 to 2023 | +9.9% | +8.3% | Bitcoin -11.4% | 0.80 | -59% | +13.2% |
+| B2 Ether above its 50-day average | +20.1% | +8.3% | Ether +6.7% | 0.68 | -55% | +23.9% |
+
+- **F** held the threefold Nasdaq fund on 468 of 502 days. That fund itself made +118.1% a year with a worst fall of 42%: the other five funds
+  added nothing. All of the gain is borrowed money in a rising market.
+- **W and M**: before costs none beats the S&P 500 either. Among the 2,000 most traded shares, which flatters them, one of the 11 setups
+  makes money after costs (W16 +2.1% a year).
+- **B1 and B2** made more than the coin and the S&P 500 and fell less than the coins, but 33 months are not enough to tell that from
+  luck. They point the same way as the source study.
+
+### One repair after the first run
+GodStra and Heracles stopped with an error. They delete bars with missing values, and this version of the bot adds columns of its
+own to the prices, with gaps in them, so good bars were deleted. Both now look at the prices only (a few lines in `play`). The results of
+the other 38 were known by then, those of the two were not. On the made-up prices their orders are the same as before the repair.
+
+### Checks
+- The 40 verdicts were computed again by a second program from the bot's orders and the raw five-minute prices: all the same.
+- Two strategies were rebuilt completely by code of my own. AverageStrategy: all 696 orders have the same coin, side and time.
+  MACDStrategy: 1,220 of 1,224; the bot rounds prices, so two sales at a target came 5 and 80 minutes earlier, and after one of them it
+  bought another coin. The final value of the pot differs by less than 0.2%.
+- F, M, B1, B2 and the 11 setups were computed again from the raw file by the second program. All are the same, after two differences were
+  explained: the file holds an unrelated paper without any trading under the old ticker PARA, which the registered program leaves out
+  and the second one did not; and for W16 the registered program counts Minervini's conditions as missing while a new company
+  has no year of prices yet (3 of 964 signals).
+- A pot of this size pays much for small orders. Without any costs the result is the same: no t above 0.6 in F, M and W.

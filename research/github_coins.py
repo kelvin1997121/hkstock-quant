@@ -116,6 +116,9 @@ def play(job: tuple[str, str, tuple[str, str], float]) -> str:
     import warnings
     warnings.filterwarnings("ignore")
     np.lib.math = math                                   # one file still asks numpy for it, as one could before numpy 2
+    import ta.utils                                      # two files drop bars with gaps, but would now drop good ones for gaps in the
+    whole = ta.utils.dropna                              # columns the bot keeps for itself: they shall look at the prices only
+    ta.utils.dropna = lambda d: d.loc[whole(d[["date", "open", "high", "low", "close", "volume"]]).index]
     name, folder, (start, end), cost = job
     place, began = Path(folder), time.time()
     coins = json.loads((place / "coins.json").read_text())
