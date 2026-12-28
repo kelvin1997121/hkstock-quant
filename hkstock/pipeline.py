@@ -167,8 +167,12 @@ def run(m: Market, use_news: bool = True, use_ai: bool = True, save: bool = True
     reg = regime.explain(live_x, live_comp, live_score, m)
 
     print("  scores")
-    short = scoring.short_score(f, cols)
-    long = scoring.long_score(f, cols)
+    # Apply the raw observation mask separately on every signal date, before
+    # cross-sectional percentiles. Keep the unmasked history for all rolling
+    # features and the existing independent live/backtest eligibility checks.
+    observed = prices.valid_bars()[cols]
+    short = scoring.short_score(f, cols, observed)
+    long = scoring.long_score(f, cols, observed)
 
     print("  news")
     items = news.fetch(m) if use_news else []

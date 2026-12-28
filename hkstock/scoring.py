@@ -13,8 +13,11 @@ from __future__ import annotations
 import pandas as pd
 
 
-def _rank(df: pd.DataFrame) -> pd.DataFrame:
-    return df.rank(axis=1, pct=True)
+def _rank(df: pd.DataFrame, observed: pd.DataFrame | None = None) -> pd.DataFrame:
+    # Mask *before* ranking: a forward-filled/nontraded bar has no current-day
+    # rank, and must not change any other stock's rank or the denominator.
+    # Alignment is by trading date and ticker; per-factor missing values stay NaN.
+    return (df.where(observed) if observed is not None else df).rank(axis=1, pct=True)
 
 
 SHORT_WEIGHTS = {  # fixed 2026-11-09
@@ -34,11 +37,14 @@ LONG_WEIGHTS = {  # fixed 2026-11-09
 }
 
 
-def short_score(f: dict[str, pd.DataFrame], cols: list[str]) -> pd.DataFrame:
+def short_score(f: dict[str, pd.DataFrame], cols: list[str],
+                observed: pd.DataFrame | None = None) -> pd.DataFrame:
+    # The live pipeline always supplies the original (pre-fill) observation mask.
+    # None preserves the historical reference calculation in preregistered research.
     w = SHORT_WEIGHTS
-    s = (w["ret20"] * _rank(f["ret20"][cols])
-         + w["cmf5"] * _rank(f["cmf5"][cols])
-         + w["turn_ratio"] * _rank(f["turn_ratio"][cols])
+    s = (w["ret20"] * _rank(f["ret20"][cols], observed)
+         + w["cmf5"] * _rank(f["cmf5"][cols], observed)
+         + w["turn_ratio"] * _rank(f["turn_ratio"][cols], observed)
          + w["trend_ok"] * f["trend_ok"][cols]
          + w["breakout"] * f["breakout"][cols]
          + w["not_hot"] * (f["rsi14"][cols] < 75).astype(float))
@@ -46,12 +52,13 @@ def short_score(f: dict[str, pd.DataFrame], cols: list[str]) -> pd.DataFrame:
     return (s.where(f["ma50"][cols].notna()) * 100).clip(0, 100)
 
 
-def long_score(f: dict[str, pd.DataFrame], cols: list[str]) -> pd.DataFrame:
+def long_score(f: dict[str, pd.DataFrame], cols: list[str],
+               observed: pd.DataFrame | None = None) -> pd.DataFrame:
     w = LONG_WEIGHTS
-    s = (w["mom_12_1"] * _rank(f["mom_12_1"][cols])
+    s = (w["mom_12_1"] * _rank(f["mom_12_1"][cols], observed)
          + w["above_ma200"] * f["above_ma200"][cols]
-         + w["low_vol"] * _rank(-f["vol60"][cols])
-         + w["near_high"] * _rank(f["drawdown"][cols]))
+         + w["low_vol"] * _rank(-f["vol60"][cols], observed)
+         + w["near_high"] * _rank(f["drawdown"][cols], observed))
     return (s.where(f["ma200"][cols].notna() & f["mom_12_1"][cols].notna()) * 100).clip(0, 100)
 
 
