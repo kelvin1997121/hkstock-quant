@@ -270,8 +270,8 @@ def validate_interior_equity_sessions(prices: Prices, m: Market) -> None:
     following = observed.iloc[::-1].shift(1).rolling(20, min_periods=1).max().fillna(0).astype(bool).iloc[::-1]
     expected = previous & following
     cohort = expected.sum(axis=1)
-    # Yahoo has a close but no volume for Hong Kong stocks on half days (every one from 2020 to February 2026), and no
-    # later refresh adds it. On those listed days alone a real price counts as present. The bar itself stays unobserved
+    # Yahoo has a close but no volume for Hong Kong stocks on half days (all eleven from 2020 to February 2026, one of them
+    # for half the stocks), and no later refresh adds it. On those listed days alone a real price counts as present. The bar itself stays unobserved
     # for signals and outcomes, and a half day without prices is refused like any other.
     present = observed
     if m.key == "hk":

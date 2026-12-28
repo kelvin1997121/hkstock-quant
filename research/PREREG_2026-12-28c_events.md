@@ -172,9 +172,10 @@ Neither run passes. In the repaired one all three also fail the money mark, and 
 | losing years among 10,000 draws of the ballots | 70% | 87% | 8% | 11% |
 
 - The headline gains are not what an applicant gets: the best listings are the hardest to be allotted.
-- In the two hot years it kept up with the S&P 500, in the two cold ones it lost. Without its five best listings the average
+- In the two hot years it made more than the S&P 500, in the two cold ones it lost. Without its five best listings the average
   application loses HK$18.
-- A fee takes it all: at HK$50 an application the pot loses HK$3,500 over the whole time, at HK$100 HK$15,200.
+- A fee takes it all: at HK$50 an application the pot loses HK$3,500 over the whole time (and makes HK$5,300 in 2025 and 2026
+  instead of HK$14,500), at HK$100 it loses HK$15,200.
 - With estimated odds, 2010 to 2022 would have made HK$61 an application for lots of HK$4,000, with ten good years of thirteen. The
   odds of that time were only guessed from the demand, so this is a hint and no proof.
 
