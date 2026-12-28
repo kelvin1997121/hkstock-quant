@@ -1,0 +1,643 @@
+{
+ "note": "\"second\" was run with faulty first-day prices for 28 listings; \"corrected\" is the same run with the right ones. See Result in PREREG_2026-12-28c_events.md.",
+ "first": {
+  "N4": {
+   "t": -1.8,
+   "trades": 1145,
+   "left_out": 15,
+   "net_a_trade": -1.12,
+   "middle_trade": -3.17,
+   "won": 37.1,
+   "hang_seng": 0.54,
+   "S&P 500": 1.69,
+   "money": false,
+   "double_cost": {
+    "net_a_trade": -1.9
+   },
+   "sits": false
+  },
+  "D1": {
+   "year": 9.9,
+   "worst": -64.7,
+   "t": -0.0,
+   "skill": -0.0,
+   "beat": {
+    "S&P 500": 8.4
+   },
+   "money": true,
+   "share_of_days": 23.5,
+   "times": 230,
+   "double_cost": {
+    "year": 8.6
+   },
+   "sits": false
+  },
+  "D2": {
+   "year": 12.7,
+   "worst": -73.5,
+   "t": 0.61,
+   "skill": 1.3,
+   "beat": {
+    "S&P 500": 8.3
+   },
+   "money": true,
+   "share_of_days": 53.4,
+   "times": 573,
+   "double_cost": {
+    "year": 9.9
+   },
+   "sits": false
+  },
+  "H1": {
+   "year": -2.9,
+   "worst": -63.4,
+   "t": -1.76,
+   "skill": -6.1,
+   "beat": {
+    "S&P 500": 14.9,
+    "Hang Seng Index": 9.3,
+    "all pairs": 3.6
+   },
+   "money": false,
+   "pairs": 9.6,
+   "traded_a_year": 11.1,
+   "double_cost": {
+    "year": -7.1
+   },
+   "sits": false
+  },
+  "K1": {
+   "year": -7.3,
+   "worst": -94.9,
+   "t": 0.58,
+   "skill": 15.5,
+   "beat": {
+    "Bitcoin": 27.6,
+    "S&P 500": 10.0,
+    "all coins": -6.1
+   },
+   "money": false,
+   "with_futures": 19.3,
+   "traded_a_year": 50.0,
+   "double_cost": {
+    "year": -16.1
+   },
+   "sits": false
+  },
+  "K2": {
+   "year": -13.1,
+   "worst": -70.3,
+   "t": -1.71,
+   "skill": -37.1,
+   "beat": {
+    "Bitcoin": 27.6,
+    "Ether": 95.2,
+    "S&P 500": 10.0
+   },
+   "money": false,
+   "half_and_half": 66.5,
+   "share_of_days": [
+    63,
+    59
+   ],
+   "double_cost": {
+    "year": -13.9
+   },
+   "sits": false
+  }
+ },
+ "second": {
+  "N1": {
+   "year": 29.2,
+   "worst": -14.0,
+   "t": 1.67,
+   "skill": 27.6,
+   "beat": {
+    "S&P 500": 20.9
+   },
+   "money": true,
+   "t_sp500": 1.67,
+   "t_both": 1.67,
+   "applications": 355,
+   "no_money": 16,
+   "average_hkd": 161.7,
+   "average_hkd_2023_2024": 209.9,
+   "average_hkd_2025_2026": 133.5,
+   "pass": false,
+   "by_year": {
+    "2023": {
+     "listings": 64,
+     "lots_expected": 38.2,
+     "hkd": 1964
+    },
+    "2024": {
+     "listings": 67,
+     "lots_expected": 31.4,
+     "hkd": 25530
+    },
+    "2025": {
+     "listings": 111,
+     "lots_expected": 21.8,
+     "hkd": 23099
+    },
+    "2026": {
+     "listings": 113,
+     "lots_expected": 17.5,
+     "hkd": 6800
+    }
+   },
+   "since_august_2025_hkd_each": 54.9,
+   "without_best_five_hkd_each": 29.4,
+   "at_a_fee": {
+    "50": 39969,
+    "100": 23422
+   },
+   "with_a_pot_of": {
+    "10000": {
+     "applications": 285,
+     "hkd": 53248
+    },
+    "20000": {
+     "applications": 313,
+     "hkd": 40588
+    }
+   },
+   "luck_hkd": {
+    "2023": [
+     -8098,
+     -1806,
+     36475,
+     63
+    ],
+    "2024": [
+     2380,
+     33333,
+     47102,
+     1
+    ],
+    "2025": [
+     7518,
+     23258,
+     39583,
+     1
+    ],
+    "2026": [
+     -2382,
+     4808,
+     24323,
+     18
+    ]
+   },
+   "2010_to_2022_with_estimated_odds": {
+    "listings": 1134,
+    "average_hkd": 70.8,
+    "by_year": {
+     "2010": 163.3,
+     "2011": -25.9,
+     "2012": 3.6,
+     "2013": 40.1,
+     "2014": 18.3,
+     "2015": -3.5,
+     "2016": 86.1,
+     "2017": 134.3,
+     "2018": 57.0,
+     "2019": 92.2,
+     "2020": 152.4,
+     "2021": 70.7,
+     "2022": 14.4
+    }
+   }
+  },
+  "N2": {
+   "year": 30.7,
+   "worst": -15.0,
+   "t": 1.71,
+   "skill": 28.9,
+   "beat": {
+    "S&P 500": 20.9
+   },
+   "money": true,
+   "t_sp500": 1.72,
+   "t_both": 1.71,
+   "applications": 358,
+   "no_money": 13,
+   "average_hkd": 171.8,
+   "average_hkd_2023_2024": 229.5,
+   "average_hkd_2025_2026": 138.5,
+   "pass": false,
+   "by_year": {
+    "2023": {
+     "listings": 64,
+     "lots_expected": 38.2,
+     "hkd": 2289
+    },
+    "2024": {
+     "listings": 67,
+     "lots_expected": 31.4,
+     "hkd": 27773
+    },
+    "2025": {
+     "listings": 112,
+     "lots_expected": 22.4,
+     "hkd": 22674
+    },
+    "2026": {
+     "listings": 115,
+     "lots_expected": 17.7,
+     "hkd": 8759
+    }
+   },
+   "since_august_2025_hkd_each": 60.9,
+   "without_best_five_hkd_each": 31.7,
+   "at_a_fee": {
+    "50": 42701,
+    "100": 27206
+   },
+   "with_a_pot_of": {
+    "10000": {
+     "applications": 289,
+     "hkd": 55165
+    },
+    "20000": {
+     "applications": 325,
+     "hkd": 54889
+    }
+   },
+   "luck_hkd": {
+    "2023": [
+     -7952,
+     -1260,
+     36714,
+     62
+    ],
+    "2024": [
+     2354,
+     35525,
+     50956,
+     1
+    ],
+    "2025": [
+     6202,
+     23096,
+     38186,
+     1
+    ],
+    "2026": [
+     -2084,
+     6366,
+     27005,
+     14
+    ]
+   }
+  },
+  "N3": {
+   "year": 25.2,
+   "worst": -22.8,
+   "t": 1.41,
+   "skill": 25.7,
+   "beat": {
+    "S&P 500": 20.9
+   },
+   "money": true,
+   "t_sp500": 1.41,
+   "t_both": 1.41,
+   "applications": 327,
+   "no_money": 22,
+   "average_hkd": 143.4,
+   "average_hkd_2023_2024": 149.4,
+   "average_hkd_2025_2026": 140.5,
+   "pass": false,
+   "by_year": {
+    "2023": {
+     "listings": 46,
+     "lots_expected": 30.1,
+     "hkd": -2357
+    },
+    "2024": {
+     "listings": 62,
+     "lots_expected": 28.2,
+     "hkd": 18490
+    },
+    "2025": {
+     "listings": 109,
+     "lots_expected": 20.8,
+     "hkd": 23098
+    },
+    "2026": {
+     "listings": 110,
+     "lots_expected": 16.2,
+     "hkd": 7663
+    }
+   },
+   "since_august_2025_hkd_each": 61.3,
+   "without_best_five_hkd_each": 18.5,
+   "at_a_fee": {
+    "50": 30924,
+    "100": 13836
+   },
+   "with_a_pot_of": {
+    "10000": {
+     "applications": 260,
+     "hkd": 44619
+    },
+    "20000": {
+     "applications": 304,
+     "hkd": 44219
+    }
+   },
+   "luck_hkd": {
+    "2023": [
+     -8099,
+     -2385,
+     3894,
+     72
+    ],
+    "2024": [
+     -4402,
+     26231,
+     40074,
+     26
+    ],
+    "2025": [
+     7284,
+     23246,
+     39597,
+     1
+    ],
+    "2026": [
+     -1814,
+     5384,
+     25782,
+     16
+    ]
+   }
+  }
+ },
+ "corrected": {
+  "N1": {
+   "year": 6.4,
+   "worst": -29.9,
+   "t": 0.87,
+   "skill": 7.4,
+   "beat": {
+    "S&P 500": 20.9
+   },
+   "money": false,
+   "t_sp500": 0.87,
+   "t_both": 0.94,
+   "applications": 312,
+   "no_money": 59,
+   "average_hkd": 29.6,
+   "average_hkd_2023_2024": -41.2,
+   "average_hkd_2025_2026": 78.8,
+   "pass": false,
+   "by_year": {
+    "2023": {
+     "listings": 63,
+     "lots_expected": 37.8,
+     "hkd": -2331
+    },
+    "2024": {
+     "listings": 65,
+     "lots_expected": 30.1,
+     "hkd": -2940
+    },
+    "2025": {
+     "listings": 93,
+     "lots_expected": 20.0,
+     "hkd": 8483
+    },
+    "2026": {
+     "listings": 91,
+     "lots_expected": 13.8,
+     "hkd": 6021
+    }
+   },
+   "since_august_2025_hkd_each": 55.4,
+   "without_best_five_hkd_each": -17.9,
+   "at_a_fee": {
+    "50": -3486,
+    "100": -15195
+   },
+   "with_a_pot_of": {
+    "10000": {
+     "applications": 127,
+     "hkd": 1284
+    },
+    "20000": {
+     "applications": 211,
+     "hkd": 567
+    }
+   },
+   "luck_hkd": {
+    "2023": [
+     -8201,
+     -2249,
+     3564,
+     70
+    ],
+    "2024": [
+     -6988,
+     -3154,
+     1528,
+     87
+    ],
+    "2025": [
+     -1437,
+     8597,
+     17748,
+     8
+    ],
+    "2026": [
+     -907,
+     4359,
+     19310,
+     11
+    ]
+   },
+   "2010_to_2022_with_estimated_odds": {
+    "listings": 1134,
+    "average_hkd": 60.8,
+    "by_year": {
+     "2010": 34.9,
+     "2011": -23.0,
+     "2012": -9.7,
+     "2013": 41.9,
+     "2014": 18.3,
+     "2015": -3.6,
+     "2016": 85.7,
+     "2017": 134.3,
+     "2018": 57.0,
+     "2019": 92.2,
+     "2020": 152.4,
+     "2021": 70.7,
+     "2022": 7.9
+    }
+   }
+  },
+  "N2": {
+   "year": 9.0,
+   "worst": -25.9,
+   "t": 1.04,
+   "skill": 10.2,
+   "beat": {
+    "S&P 500": 20.9
+   },
+   "money": false,
+   "t_sp500": 1.04,
+   "t_both": 1.08,
+   "applications": 314,
+   "no_money": 57,
+   "average_hkd": 42.9,
+   "average_hkd_2023_2024": -25.6,
+   "average_hkd_2025_2026": 90.7,
+   "pass": false,
+   "by_year": {
+    "2023": {
+     "listings": 63,
+     "lots_expected": 37.8,
+     "hkd": -1958
+    },
+    "2024": {
+     "listings": 66,
+     "lots_expected": 30.6,
+     "hkd": -1347
+    },
+    "2025": {
+     "listings": 93,
+     "lots_expected": 19.3,
+     "hkd": 9120
+    },
+    "2026": {
+     "listings": 92,
+     "lots_expected": 13.7,
+     "hkd": 7657
+    }
+   },
+   "since_august_2025_hkd_each": 67.2,
+   "without_best_five_hkd_each": -12.4,
+   "at_a_fee": {
+    "50": -2505,
+    "100": -15000
+   },
+   "with_a_pot_of": {
+    "10000": {
+     "applications": 132,
+     "hkd": 1362
+    },
+    "20000": {
+     "applications": 261,
+     "hkd": 12064
+    }
+   },
+   "luck_hkd": {
+    "2023": [
+     -7888,
+     -1846,
+     3872,
+     70
+    ],
+    "2024": [
+     -6452,
+     -1876,
+     5621,
+     69
+    ],
+    "2025": [
+     -3348,
+     9288,
+     20355,
+     10
+    ],
+    "2026": [
+     -1207,
+     5233,
+     23124,
+     12
+    ]
+   }
+  },
+  "N3": {
+   "year": 6.1,
+   "worst": -33.8,
+   "t": 0.79,
+   "skill": 6.9,
+   "beat": {
+    "S&P 500": 20.9
+   },
+   "money": false,
+   "t_sp500": 0.79,
+   "t_both": 0.84,
+   "applications": 282,
+   "no_money": 62,
+   "average_hkd": 30.8,
+   "average_hkd_2023_2024": -66.4,
+   "average_hkd_2025_2026": 85.9,
+   "pass": false,
+   "by_year": {
+    "2023": {
+     "listings": 46,
+     "lots_expected": 30.1,
+     "hkd": -2796
+    },
+    "2024": {
+     "listings": 56,
+     "lots_expected": 25.5,
+     "hkd": -3975
+    },
+    "2025": {
+     "listings": 92,
+     "lots_expected": 19.0,
+     "hkd": 8478
+    },
+    "2026": {
+     "listings": 88,
+     "lots_expected": 13.6,
+     "hkd": 6986
+    }
+   },
+   "since_august_2025_hkd_each": 63.6,
+   "without_best_five_hkd_each": -21.8,
+   "at_a_fee": {
+    "50": -3633,
+    "100": -14938
+   },
+   "with_a_pot_of": {
+    "10000": {
+     "applications": 109,
+     "hkd": 1102
+    },
+    "20000": {
+     "applications": 187,
+     "hkd": -522
+    }
+   },
+   "luck_hkd": {
+    "2023": [
+     -8122,
+     -2574,
+     2268,
+     74
+    ],
+    "2024": [
+     -7686,
+     -4140,
+     287,
+     94
+    ],
+    "2025": [
+     -1493,
+     8514,
+     17794,
+     8
+    ],
+    "2026": [
+     -757,
+     5150,
+     20428,
+     9
+    ]
+   }
+  }
+ }
+}

@@ -5,6 +5,10 @@
   python -m research.test_events fetch              # new listings, Fed dates, funding rates; mainland shares are 580 MB
   python -m research.test_events first              # the first period of the six rules that have two
   python -m research.test_events second             # once: the later period of those that passed, and N1 to N3
+  python -m research.test_events corrected          # N1 to N3 again: the first-day prices of the run before were wrong
+
+The run called "second" was made with the program of commit c19131c8, which took the first-day prices of 28 listings from a
+faulty column. See "Result" in the registration.
 """
 from __future__ import annotations
 
@@ -74,9 +78,12 @@ def new_listings(get) -> tuple[pd.DataFrame, pd.DataFrame]:
     a = a.merge(b[["stock_code", "listing_date", "retail_sub_ratio_clean", "ir_open_pct", "ir_close_pct", "after_bhr_1m_pct", "hsi_ret_1m"]],
                 on=["stock_code", "listing_date"])
     a = a[(a.board == "Main Board") & (a.listing_date >= "2009")]
+    # Bloomberg's first day, as it was seen on the day; the prices in this panel are adjusted and for 28 listings since 2023 far
+    # off. The one figure of Bloomberg's that is not usable (2177, 2021) is divided by a later consolidation.
+    day_one = lambda k: (a[k] / 100).where(a.stock_code != "2177.HK")
     every = pd.DataFrame({"code": code(a.stock_code), "listed": pd.to_datetime(a.listing_date), "offer": a.offer_price_hkd,
-                          "first": (a.d1_open / a.offer_price_hkd - 1).fillna(a.ir_open_pct / 100),
-                          "last": (a.d1_close / a.offer_price_hkd - 1).fillna(a.ir_close_pct / 100), "month": a.bhr_1m,
+                          "first": day_one("ir_open_pct").fillna(a.d1_open / a.offer_price_hkd - 1),
+                          "last": day_one("ir_close_pct").fillna(a.d1_close / a.offer_price_hkd - 1), "month": a.bhr_1m,
                           "month2": a.after_bhr_1m_pct / 100, "hsi": a.hsi_ret_1m, "times": a.retail_sub_ratio_clean}).sort_values(["listed", "code"])
     t = pd.concat([table(n) for n in TIERS])
     t["code"] = code(t.code)
@@ -396,8 +403,8 @@ def run(phase: str) -> dict:
     done = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
     if phase in done:
         raise SystemExit(f"{phase}: already run")
-    late = phase == "second"
-    todo = [k for k in RULE if not late or done["first"][k]["sits"]]
+    late = phase != "first"
+    todo = [k for k in RULE if not late or phase == "second" and done["first"][k]["sits"]]
     r = {}
     for k in todo:
         r[k] = RULE[k](PERIOD[k][late]) | {"double_cost": {a: b for a, b in RULE[k](PERIOD[k][late], 2).items() if a in ("year", "net_a_trade")}}
@@ -415,7 +422,7 @@ if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "fetch":
         fetch()
-    elif cmd in ("first", "second"):
+    elif cmd in ("first", "second", "corrected"):
         run(cmd)
     else:
         raise SystemExit(__doc__)

@@ -119,3 +119,72 @@ The program was run on made-up prices, returns and funding with the real calenda
   week). An effect of the published size can therefore hide in D2: most of it would go to the interest and the four round
   trips a cycle.
 - The results are to be computed again by a second program that shares no code with this one.
+
+## Result (added 2026-12-28, after the runs; nothing above was changed)
+**None of the nine passes. The second period of N4, D1, D2, H1, K1 and K2 stays closed.**
+
+### First period
+| | after costs, a year | S&P 500 | other markets | t | worst fall |
+|---|---|---|---|---|---|
+| D1 option-expiry weeks | +9.9% | +8.4% | | -0.00 | -65% |
+| D2 even weeks of the Fed cycle | +12.7% | +8.3% | | 0.61 | -74% |
+| H1 behind the mainland twin | -2.9% | +14.9% | Hang Seng Index +9.3%, all pairs +3.6% | -1.76 | -63% |
+| K1 lowest funding | -7.3% | +10.0% | Bitcoin +27.6%, the 20 coins -6.1% | 0.58 | -95% |
+| K2 Bitcoin and Ether while funding is low | -13.1% | +10.0% | half and half +66.5% | -1.71 | -70% |
+
+N4, buying a new share at its first close and selling a month later: -1.1% a trade after costs (1,145 trades, 37% of them won,
+the middle one -3.2%), while the Hang Seng Index made +0.5% and the S&P 500 +1.7%; t -1.80. With Bloomberg's calendar month
+instead: -0.6%.
+
+D1 and D2 made more than the S&P 500 only because they hold more of it, with borrowed money and deeper falls; the t says
+that nothing is left once that is taken into account.
+
+### N1 to N3, and an error in the data
+The run as registered took the first-day prices from the wrong column. The registration says that where the panel and Bloomberg
+differ the panel is right. **That was my mistake; it is the other way round.** Since 2023 the panel is off by more than a point for
+28 of 361 listings and by more than 100 points for six.
+- **How it was found:** five listings made three quarters of N1's profit, with gains nobody had seen on the day.
+- **What shows it:** the first price at Interactive Brokers equals Bloomberg's figure for all six listings looked up there (300, 805,
+  917, 999, 1111, 2228); share 805 opened at HK$0.98, 23% below its offer price, where the panel has +530%. The third collection
+  agrees with Bloomberg on all 16 of the 28 it covers, and the source project uses Bloomberg's in its own results. The other six
+  rest on Bloomberg alone; they move the profit by about HK$700.
+- **The repair:** Bloomberg's figure for all listings, but for one of 2021. No rule, cost or mark was changed. Both runs are in the
+  results file: "second" is the faulty one (program of commit c19131c8), "corrected" the repaired one.
+
+| HK$34,000 from January 2023 to 13 November 2026 | faulty run | repaired | |
+|---|---|---|---|
+| N1 one lot, sold at the first open | +29.2% a year, t 1.67 | **+6.4% a year, t 0.87**, +HK$9,200 | S&P 500 +20.9% a year |
+| N2 sold at the first close | +30.7% a year, t 1.71 | **+9.0% a year, t 1.04**, +HK$13,500 | |
+| N3 only in warm markets | +25.2% a year, t 1.41 | **+6.1% a year, t 0.79**, +HK$8,700 | |
+
+Neither run passes. In the repaired one all three also fail the money mark, and lost money on the listings of 2023 and 2024.
+
+### What N1 shows (repaired)
+| listings of | 2023 | 2024 | 2025 | 2026 to 13 November |
+|---|---|---|---|---|
+| number | 68 | 67 | 113 | 123 |
+| middle chance of getting one lot | 50% | 40% | 8% | 4% |
+| first open against the offer price, average of all | +5.1% | +10.0% | +37.2% | +47.7% |
+| the same, weighted by the chance of getting a lot | -0.7% | -0.7% | +7.5% | +13.9% |
+| HK$ an application, after costs, if there is always money | -10 | -33 | +94 | +64 |
+| the pot of HK$34,000 | -6.9% | -9.3% | +29.5% | +16.2% |
+| S&P 500 | +25.8% | +24.9% | +17.9% | +11.7% |
+| losing years among 10,000 draws of the ballots | 70% | 87% | 8% | 11% |
+
+- The headline gains are not what an applicant gets: the best listings are the hardest to be allotted.
+- In the two hot years it kept up with the S&P 500, in the two cold ones it lost. Without its five best listings the average
+  application loses HK$18.
+- A fee takes it all: at HK$50 an application the pot loses HK$3,500 over the whole time, at HK$100 HK$15,200.
+- With estimated odds, 2010 to 2022 would have made HK$61 an application for lots of HK$4,000, with ten good years of thirteen. The
+  odds of that time were only guessed from the demand, so this is a hint and no proof.
+
+### Checks
+- The second program, written from the text above, gives the same t to 0.01, the same yearly return to 0.1 point and the same
+  HK$ for every rule. For K1 the text does not say what to do when several coins paid exactly the same (common at the neutral
+  rate): in alphabetical order, as here, -7.3% a year, the most traded first -8.1%.
+- The source project's own average for one lot sold at the first close, before costs: HK$78.58 for its 53 listings of 2023 (to November) and
+  HK$91.77 for its 113 of 2026. The repaired table gives the same to the cent, every listing within HK$1. For 2025, 94 of 113 agree;
+  for the others its file uses closing prices lowered by later dividends.
+- For new listings 2023 to 2026 is now used up. A new idea about them needs listings that are still to come.
+
+Numbers: `research/results_2026-12-28c.json`.
