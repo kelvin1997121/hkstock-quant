@@ -187,4 +187,6 @@ Neither run passes. In the repaired one all three also fail the money mark, and 
   for the others its file uses closing prices lowered by later dividends.
 - For new listings 2023 to 2026 is now used up. A new idea about them needs listings that are still to come.
 
-Numbers: `research/results_2026-12-28c.json`.
+Numbers: `research/results_2026-12-28c.json`. The program is now called `research/event_rules.py`: under its first name,
+`test_events.py`, the site's self-check took it for one of its tests and stopped, because the tools for training are not
+installed there.

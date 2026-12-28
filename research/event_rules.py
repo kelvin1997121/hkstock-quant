@@ -2,10 +2,10 @@
 
   python -m research.test_short_strategies fetch    # S&P 500 and coins, if not there yet
   python -m research.train_hk fetch                 # Hong Kong stocks, if not there yet
-  python -m research.test_events fetch              # new listings, Fed dates, funding rates; mainland shares are 580 MB
-  python -m research.test_events first              # the first period of the six rules that have two
-  python -m research.test_events second             # once: the later period of those that passed, and N1 to N3
-  python -m research.test_events corrected          # N1 to N3 again: the first-day prices of the run before were wrong
+  python -m research.event_rules fetch              # new listings, Fed dates, funding rates; mainland shares are 580 MB
+  python -m research.event_rules first              # the first period of the six rules that have two
+  python -m research.event_rules second             # once: the later period of those that passed, and N1 to N3
+  python -m research.event_rules corrected          # N1 to N3 again: the first-day prices of the run before were wrong
 
 The run called "second" was made with the program of commit c19131c8, which took the first-day prices of 28 listings from a
 faulty column. See "Result" in the registration.
