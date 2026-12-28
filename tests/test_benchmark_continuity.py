@@ -121,9 +121,9 @@ def test_completed_current_session_missing_fails_workflow(monkeypatch,tmp_path):
         pipeline.run(small(HK),use_news=False,use_ai=False)
 
 
-def full_panel(m):
+def full_panel(m, end="2026-12-23"):
     tick = tuple(m.names()) + (m.index,)
-    dates = pd.bdate_range(end="2026-12-23", periods=85)
+    dates = pd.bdate_range(end=end, periods=85)
     dates = [d for d in dates if not data.market_days.is_holiday(m.key, d.date())]
     import numpy as np
     close = pd.DataFrame(np.tile(np.arange(len(dates), dtype=float)[:, None] + 100,
@@ -219,3 +219,35 @@ def test_interior_gate_accepts_80pct_and_ignores_unfinished_latest_row(monkeypat
     assert int(got.valid_bars().loc[day, names].sum()) == 64
     # Latest row deliberately not in the interior gate; current quality gate handles it.
     assert int(got.valid_bars().iloc[-1][names].sum()) == 20
+
+
+def half_day_panel(m, day, prices=True):
+    """As Yahoo reports a Hong Kong half day: the close in all four prices and no volume."""
+    p = full_panel(m, "2026-12-30")
+    names, day = list(m.names()), pd.Timestamp(day)
+    for f in (p.high, p.low, p.close):
+        f.loc[day, names] = p.close.loc[day, names].to_numpy() if prices else float("nan")
+    p.volume.loc[day, names] = 0.0
+    return p
+
+
+def test_hong_kong_half_day_without_volume_is_accepted_but_stays_unobserved(monkeypatch):
+    p = half_day_panel(HK, "2026-12-24")
+    monkeypatch.setattr(data, "_download", lambda *a, **kw: as_download(p))
+    got, _ = data.load(HK)
+    names = list(HK.names())
+    assert got.close.loc["2026-12-24", names].equals(p.close.loc["2026-12-24", names])
+    assert not got.valid_bars().loc["2026-12-24", names].any()      # no signal and no outcome rests on it
+    assert got.valid_bars().loc["2026-12-23", names].all()
+
+
+@pytest.mark.parametrize("m,day,prices", [
+    (HK, "2026-12-24", False),      # a half day without prices
+    (HK, "2026-12-22", True),       # a full day without volume
+    (US, "2026-12-24", True),       # New York's half days do have volume at Yahoo
+], ids=["hk-half-no-price", "hk-full-no-volume", "us-half-no-volume"])
+def test_other_days_without_genuine_bars_are_still_refused(monkeypatch, m, day, prices):
+    p = half_day_panel(m, day, prices)
+    monkeypatch.setattr(data, "_download", lambda *a, **kw: as_download(p))
+    with pytest.raises(RuntimeError, match=f"interior equity session {day}"):
+        data.load(m)

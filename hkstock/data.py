@@ -270,7 +270,16 @@ def validate_interior_equity_sessions(prices: Prices, m: Market) -> None:
     following = observed.iloc[::-1].shift(1).rolling(20, min_periods=1).max().fillna(0).astype(bool).iloc[::-1]
     expected = previous & following
     cohort = expected.sum(axis=1)
-    have = (expected & observed).sum(axis=1)
+    # Yahoo has a close but no volume for Hong Kong stocks on half days (every one from 2020 to February 2026), and no
+    # later refresh adds it. On those listed days alone a real price counts as present. The bar itself stays unobserved
+    # for signals and outcomes, and a half day without prices is refused like any other.
+    present = observed
+    if m.key == "hk":
+        c, h, l = (getattr(prices, k)[equities] for k in ("close", "high", "low"))
+        priced = c.gt(0) & c.lt(float("inf")) & l.gt(0) & h.ge(l) & h.lt(float("inf"))
+        half = pd.Series([market_days.is_early_close("hk", d.date()) for d in observed.index], observed.index)
+        present = observed | priced.mul(half, axis=0)
+    have = (expected & present).sum(axis=1)
     meaningful = max(10, (len(m.names()) + 1) // 2)
     minimum = (4 * cohort + 4) // 5  # ceil(80% of locally observed constituents)
     for day in cohort.index[(cohort >= meaningful) & (have < minimum)]:
