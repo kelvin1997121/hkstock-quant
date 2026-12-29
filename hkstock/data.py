@@ -37,6 +37,18 @@ class Prices:
         """Price/volume presence before imputation, for signal and outcome eligibility."""
         return self.observed if self.observed is not None else self.observed_bars()
 
+    def signal_eligible(self) -> pd.DataFrame:
+        """Date-specific minimum history for equity scores, without changing the loader gate.
+
+        The loader's full-window >60-Close filter is a data-availability check,
+        not proof that 61 real trading observations were known on an earlier date.
+        Count only observed, complete price/volume rows on or before each date.
+        The stored raw observation mask prevents forward fills or half-day
+        continuity-only prices from becoming genuine observations.
+        """
+        observed = self.valid_bars() & self.high.ge(self.close) & self.close.ge(self.low)
+        return observed & observed.cumsum().gt(60)
+
     def tradable(self) -> pd.Series:
         """Latest row has an observed, positive OHLC and traded volume for a stock."""
         return self.valid_bars().iloc[-1]
@@ -48,11 +60,15 @@ class Prices:
         obs = self.valid_bars().loc[keep]
         return Prices(*(getattr(self, name).loc[keep] for name in ("close", "high", "low", "volume")), obs)
 
+    def priced_bars(self) -> pd.DataFrame:
+        """Complete, positive, finite price range with close inside that range."""
+        good = lambda f: f.gt(0) & f.lt(float("inf"))
+        return (good(self.close) & good(self.high) & good(self.low)
+                & self.high.ge(self.close) & self.close.ge(self.low))
+
     def observed_bars(self) -> pd.DataFrame:
         # Do this BEFORE forward-filling prices so absent/partial bars do not become eligible.
-        good = lambda f: f.gt(0) & f.lt(float("inf"))
-        return (good(self.close) & good(self.high) & good(self.low) & good(self.volume)
-                & self.high.ge(self.low))
+        return self.priced_bars() & self.volume.gt(0) & self.volume.lt(float("inf"))
 
     @property
     def turnover(self) -> pd.DataFrame:
@@ -254,6 +270,44 @@ def recover_benchmark(prices: Prices, m: Market, period: str) -> dict:
     return recovered
 
 
+def _half_day_price_only(prices: Prices, m: Market, equities: list[str]) -> pd.DataFrame:
+    """Real HK half-day prices without volume: continuity, not a traded bar."""
+    priced = prices.priced_bars()[equities]
+    if m.key != "hk":
+        return priced & False
+    volume = prices.volume[equities]
+    half = pd.Series([market_days.is_early_close("hk", d.date()) for d in priced.index], priced.index)
+    return (priced & (volume.isna() | volume.eq(0))).mul(half, axis=0)
+
+
+def _quarantine_equity_rows(prices: Prices, m: Market, observed: pd.DataFrame) -> Prices:
+    """Remove malformed/partial equity values before the established limited fill.
+
+    Keep coherent price-only, no-positive-volume rows for the existing stale
+    display and historical price handling, but never mark them observed.
+    Keep the raw observation mask separately. Only declared equities change,
+    never benchmarks or non-equity context/extra series.
+    """
+    equities = [t for t in m.names() if t in prices.close]
+    if not equities:
+        return prices
+    traded = observed[equities]
+    vol = prices.volume[equities]
+    no_positive_volume = vol.isna() | vol.eq(0)
+    price_only = prices.priced_bars()[equities] & no_positive_volume
+    any_price = prices.close[equities].notna() | prices.high[equities].notna() | prices.low[equities].notna()
+    malformed = ~traded & ~price_only & ~(~any_price & no_positive_volume)
+    if malformed.any().any():
+        print(f"::warning::{m.key} quarantined {int(malformed.sum().sum())} malformed/partial equity bars")
+    frames = []
+    for name in ("close", "high", "low", "volume"):
+        frame = getattr(prices, name).copy()
+        keep = traded if name == "volume" else traded | price_only
+        frame[equities] = frame[equities].where(keep)
+        frames.append(frame)
+    return Prices(*frames)
+
+
 def validate_interior_equity_sessions(prices: Prices, m: Market) -> None:
     """Reject broad missing equity panels even where the benchmark is intact.
 
@@ -273,12 +327,7 @@ def validate_interior_equity_sessions(prices: Prices, m: Market) -> None:
     # Yahoo has a close but no volume for Hong Kong stocks on half days (all eleven from 2020 to February 2026, one of them
     # for half the stocks), and no later refresh adds it. On those listed days alone a real price counts as present. The bar itself stays unobserved
     # for signals and outcomes, and a half day without prices is refused like any other.
-    present = observed
-    if m.key == "hk":
-        c, h, l = (getattr(prices, k)[equities] for k in ("close", "high", "low"))
-        priced = c.gt(0) & c.lt(float("inf")) & l.gt(0) & h.ge(l) & h.lt(float("inf"))
-        half = pd.Series([market_days.is_early_close("hk", d.date()) for d in observed.index], observed.index)
-        present = observed | priced.mul(half, axis=0)
+    present = observed | _half_day_price_only(prices, m, equities)
     have = (expected & present).sum(axis=1)
     meaningful = max(10, (len(m.names()) + 1) // 2)
     minimum = (4 * cohort + 4) // 5  # ceil(80% of locally observed constituents)
@@ -305,6 +354,7 @@ def load(m: Market, period: str = "5y") -> tuple[Prices, pd.DataFrame]:
     # a stock with no bar on a trading day (suspended, or Yahoo late with today's bar) keeps its last
     # price for up to 5 days instead of dropping out with no price; volume for those days is 0
     observed = prices.observed_bars()
+    prices = _quarantine_equity_rows(prices, m, observed)
     # Keep benchmark high/low missing rather than inventing them for archived close-only repairs.
     high, low = prices.high.ffill(limit=5), prices.low.ffill(limit=5)
     high[m.index], low[m.index] = prices.high[m.index], prices.low[m.index]

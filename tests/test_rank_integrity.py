@@ -167,6 +167,7 @@ def test_real_loader_and_pipeline_use_masked_scores_in_live_and_backtest(observe
     monkeypatch.setattr(pipeline.levels, 'test_short_plan', inspect_plan)
     out = pipeline.run(m, use_news=False, use_ai=False, save=False)
     f = indicators.features(p); obs = p.valid_bars()[cols]
+    obs = obs & obs.cumsum().gt(60)  # all raw prices in this fixture have valid ranges
     expected = _score_pair(f, cols, obs)
     for key, frame in zip(('short','long','plan'), (*expected, expected[0])):
         assert_frame_equal(captured[key], frame, check_exact=True)

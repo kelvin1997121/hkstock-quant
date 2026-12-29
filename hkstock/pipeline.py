@@ -167,12 +167,12 @@ def run(m: Market, use_news: bool = True, use_ai: bool = True, save: bool = True
     reg = regime.explain(live_x, live_comp, live_score, m)
 
     print("  scores")
-    # Apply the raw observation mask separately on every signal date, before
-    # cross-sectional percentiles. Keep the unmasked history for all rolling
-    # features and the existing independent live/backtest eligibility checks.
-    observed = prices.valid_bars()[cols]
-    short = scoring.short_score(f, cols, observed)
-    long = scoring.long_score(f, cols, observed)
+    # Every date must have its own >60 genuine-bar history, as well as a
+    # genuine current bar, before any cross-sectional percentile is computed.
+    # The loader/display history and independent quality/coverage gates stay intact.
+    eligible = prices.signal_eligible()[cols]
+    short = scoring.short_score(f, cols, eligible)
+    long = scoring.long_score(f, cols, eligible)
 
     print("  news")
     items = news.fetch(m) if use_news else []
@@ -189,7 +189,10 @@ def run(m: Market, use_news: bool = True, use_ai: bool = True, save: bool = True
     stale = {t for t in prices.close.columns if not bool(fresh.get(t, False))}
     if stale.intersection(cols):
         print(f"  current bar missing/invalid: {', '.join(sorted(stale.intersection(cols)))}")
-    excluded = suspended | stale
+    insufficient = {t for t in cols if not bool(eligible[t].iloc[-1])} - stale
+    if insufficient:
+        print(f"  insufficient genuine history or invalid signal bar: {', '.join(sorted(insufficient))}")
+    excluded = suspended | stale | insufficient
     last = short.iloc[-1].drop(labels=list(excluded), errors="ignore").dropna()
     final = last + 0.1 * pd.Series({t: heat.get(themes_of[t], 50) - 50 for t in last.index})
     close = prices.close.iloc[-1]
