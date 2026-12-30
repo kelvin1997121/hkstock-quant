@@ -1,37 +1,37 @@
 {
  "start": "2026-11-10T07:02:10Z",
  "capital": 100000.0,
- "through": "2026-12-30T01:30:00Z",
- "cash": 77191.71818379522,
+ "through": "2026-12-30T14:30:00Z",
+ "cash": 79140.78818139387,
  "positions": {
-  "AVGO": {
-   "shares": 7,
-   "cost": 385.1342918178013,
+  "RTX": {
+   "shares": 12,
+   "cost": 207.66583333333332,
    "market": "us",
-   "opened": "2026-12-22",
-   "reason": "AVGO連升後等回落至買入區385輕倉入,止蝕364.32,業績3月,PCE前注碼細",
-   "order": 92,
+   "opened": "2026-12-30",
+   "reason": "RTX連升後等回落至買入區下沿207.5入,止蝕203.47,目標225,業績1月26日,持倉期內無業績,注碼細",
+   "order": 104,
    "setup": "回調",
    "ctx": {
     "market": "us",
-    "regime": "震盪",
-    "regime_score": 2,
-    "theme": "AI晶片",
-    "theme_verdict": "資金先行,新聞未熱",
-    "short_score": 88.0,
-    "long_score": 56.0,
-    "rsi": 69.0,
-    "ret5": 0.1484,
-    "ret20": 0.3133,
+    "regime": "偏好",
+    "regime_score": 33,
+    "theme": "國防航天",
+    "theme_verdict": "觀望",
+    "short_score": 83.0,
+    "long_score": 79.0,
+    "rsi": 65.0,
+    "ret5": 0.0752,
+    "ret20": 0.0774,
     "above_ma50": true,
     "above_ma200": true,
-    "earn_days": 72,
-    "stop_pct": -0.0537
+    "earn_days": 33,
+    "stop_pct": -0.0194
    },
-   "entry_at_open": true,
-   "risk": 20.81429181780129,
-   "stop": 392.0,
-   "target": 440.0
+   "entry_at_open": false,
+   "risk": 4.195833333333326,
+   "stop": 203.47,
+   "target": 225.0
   }
  },
  "orders": {
@@ -96,7 +96,7 @@
    "note": "未到限價"
   },
   "104": {
-   "status": "pending",
+   "status": "filled",
    "seen": 2,
    "note": ""
   },
@@ -246,6 +246,26 @@
    "fee_hkd": 15.59,
    "fx": 7.8337,
    "why": "單號 92"
+  },
+  {
+   "date": "2026-12-30",
+   "ticker": "RTX",
+   "side": "buy",
+   "shares": 12,
+   "price": 207.5,
+   "fee_hkd": 15.6,
+   "fx": 7.8415,
+   "why": "單號 104"
+  },
+  {
+   "date": "2026-12-30",
+   "ticker": "AVGO",
+   "side": "sell",
+   "shares": 7,
+   "price": 391.804,
+   "fee_hkd": 16.31,
+   "fx": 7.8415,
+   "why": "止蝕"
   }
  ],
  "trades": [
@@ -493,9 +513,44 @@
    },
    "order": 57,
    "r": -1.02
+  },
+  {
+   "ticker": "AVGO",
+   "market": "us",
+   "opened": "2026-12-22",
+   "closed": "2026-12-30",
+   "shares": 7,
+   "entry": 385.1343,
+   "exit": 391.804,
+   "pnl_hkd": 349.79,
+   "pnl_pct": 0.0165,
+   "why": "止蝕",
+   "reason": "AVGO連升後等回落至買入區385輕倉入,止蝕364.32,業績3月,PCE前注碼細",
+   "id": 8,
+   "div_hkd": 0.0,
+   "entry_at_open": true,
+   "setup": "回調",
+   "ctx": {
+    "market": "us",
+    "regime": "震盪",
+    "regime_score": 2,
+    "theme": "AI晶片",
+    "theme_verdict": "資金先行,新聞未熱",
+    "short_score": 88.0,
+    "long_score": 56.0,
+    "rsi": 69.0,
+    "ret5": 0.1484,
+    "ret20": 0.3133,
+    "above_ma50": true,
+    "above_ma200": true,
+    "earn_days": 72,
+    "stop_pct": -0.0537
+   },
+   "order": 92,
+   "r": 0.31
   }
  ],
- "fees": 417.87715846061707,
+ "fees": 449.79210342407225,
  "history": {
   "2026-11-10": {
    "equity": 100049.19,
@@ -678,7 +733,7 @@
    "bench": 95780.24
   },
   "2026-12-31": {
-   "equity": 98834.12,
+   "equity": 98835.52,
    "bench": 95090.11
   }
  },
