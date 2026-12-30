@@ -678,20 +678,20 @@
    "bench": 95780.24
   },
   "2026-12-31": {
-   "equity": 98739.26,
-   "bench": 94987.29
+   "equity": 98663.58,
+   "bench": 94918.47
   }
  },
  "outlook": {
   "date": "2026-12-31",
   "tickers": [
-   "AVGO"
+   "RTX"
   ],
   "data": {
-   "AVGO": {
-    "date": "2027-03-22",
+   "RTX": {
+    "date": "2027-02-19",
     "est": true,
-    "per_share": 0.65
+    "per_share": 0.68
    }
   }
  }
