@@ -1,8 +1,8 @@
 {
  "start": "2026-11-10T07:02:10Z",
  "capital": 100000.0,
- "through": "2026-12-30T14:30:00Z",
- "cash": 79140.78818139387,
+ "through": "2026-12-31T01:30:00Z",
+ "cash": 69709.98818139387,
  "positions": {
   "RTX": {
    "shares": 12,
@@ -32,6 +32,35 @@
    "risk": 4.195833333333326,
    "stop": 203.47,
    "target": 225.0
+  },
+  "0728.HK": {
+   "shares": 2000,
+   "cost": 4.7154,
+   "market": "hk",
+   "opened": "2026-12-31",
+   "reason": "中國電信突破20日新高有資金流入,等回落至買入區4.63-4.71,止蝕4.56,業績3月,年尾輕倉",
+   "order": 116,
+   "setup": "突破",
+   "ctx": {
+    "market": "hk",
+    "regime": "偏好",
+    "regime_score": 23,
+    "theme": "電訊公用高息",
+    "theme_verdict": "觀望",
+    "short_score": 82.0,
+    "long_score": 72.0,
+    "rsi": 75.0,
+    "ret5": 0.0856,
+    "ret20": 0.0819,
+    "above_ma50": true,
+    "above_ma200": true,
+    "earn_days": 90,
+    "stop_pct": -0.0298
+   },
+   "entry_at_open": false,
+   "risk": 0.1554000000000002,
+   "stop": 4.56,
+   "target": 5.0
   }
  },
  "orders": {
@@ -104,6 +133,16 @@
    "status": "expired",
    "seen": 1,
    "note": "未到限價"
+  },
+  "115": {
+   "status": "expired",
+   "seen": 1,
+   "note": "未到限價"
+  },
+  "116": {
+   "status": "filled",
+   "seen": 0,
+   "note": ""
   }
  },
  "fills": [
@@ -266,6 +305,16 @@
    "fee_hkd": 16.31,
    "fx": 7.8415,
    "why": "止蝕"
+  },
+  {
+   "date": "2026-12-31",
+   "ticker": "0728.HK",
+   "side": "buy",
+   "shares": 2000,
+   "price": 4.7,
+   "fee_hkd": 30.8,
+   "fx": 7.842,
+   "why": "單號 116"
   }
  ],
  "trades": [
@@ -550,7 +599,7 @@
    "r": 0.31
   }
  ],
- "fees": 449.79210342407225,
+ "fees": 480.59210342407226,
  "history": {
   "2026-11-10": {
    "equity": 100049.19,
@@ -733,7 +782,7 @@
    "bench": 95780.24
   },
   "2026-12-31": {
-   "equity": 98855.7,
+   "equity": 98855.98,
    "bench": 95659.6
   }
  },
