@@ -73,6 +73,7 @@ def theme_flows(f: dict[str, pd.DataFrame], prices, m: universe.Market, i: int =
     hsi5 = hsi.iloc[i] / hsi.iloc[i - 5] - 1
     hsi20 = hsi.iloc[i] / hsi.iloc[i - 20] - 1
     rows = []
+    observed = prices.valid_bars().iloc[i]
     for theme, group in m.themes.items():
         cols = [c for c in group if c in prices.close.columns]
         if not cols:
@@ -83,13 +84,24 @@ def theme_flows(f: dict[str, pd.DataFrame], prices, m: universe.Market, i: int =
         end = len(t) + i + 1  # row i as a positive end index
         recent = t[cols].iloc[end - 3:end].sum().sum() / 3
         base = t[cols].iloc[end - 23:end - 3].mean().sum()
+        # Up-share is today's traded members with finite daily returns only.
+        # Do not turn a suspended or missing observation into a down vote.
+        # Retain the existing historical return definition and all other flows.
+        returns = f["ret1"][cols].iloc[i]
+        eligible = observed[cols] & np.isfinite(returns)
+        den = int(eligible.sum())
+        up = int((eligible & returns.gt(0)).sum())
         rows.append({
             "theme": theme,
             "ret1": wavg("ret1"), "ret5": wavg("ret5"), "ret20": wavg("ret20"),
             "rs5": wavg("ret5") - hsi5, "rs20": wavg("ret20") - hsi20,
             "turn_ratio": float(recent / base) if base > 0 else np.nan,
             "cmf5": wavg("cmf5"),
-            "up_share": float((f["ret1"][cols].iloc[i] > 0).mean()),
+            "up_share": up / den if den else np.nan,
+            "up_count": up,
+            "up_eligible": den,
+            "observed_members": int(observed[cols].sum()),
+            "declared_members": len(group),
             "turnover_bn": float(t[cols].iloc[i].sum() / 1e8),  # 億
             "members": len(cols),
         })

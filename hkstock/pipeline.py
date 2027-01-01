@@ -78,6 +78,7 @@ def theme_table(tf: pd.DataFrame, nstats: dict) -> list[dict]:
         rows.append({"theme": th, **{k: x[k] for k in ("ret1", "ret5", "ret20", "rs5", "rs20", "turn_ratio",
                                                        "cmf5", "up_share", "turnover_bn", "news_count",
                                                        "news_baseline", "news_surge", "news_tone", "heat")},
+                     **{k: int(x[k]) for k in ("up_count", "up_eligible", "observed_members", "members", "declared_members")},
                      "verdict": verdict, "kind": kind})
     return rows
 

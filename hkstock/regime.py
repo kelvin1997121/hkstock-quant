@@ -74,10 +74,22 @@ def inputs(prices, f: dict, g: pd.DataFrame, sb: pd.Series, stock_cols: list[str
     vol20 = idx.pct_change(fill_method=None).rolling(20).std() * np.sqrt(252)
     x["vol20"] = vol20
     x["vol_pct"] = vol20.rolling(250, min_periods=120).rank(pct=True)
-    above = (c[stock_cols] > f["ma20"][stock_cols]).where(f["ma20"][stock_cols].notna())
-    x["breadth20"] = above.mean(axis=1)
-    above50 = (c[stock_cols] > f["ma50"][stock_cols]).where(f["ma50"][stock_cols].notna())
-    x["breadth50"] = above50.mean(axis=1)
+    # Same-session breadth is a vote from genuinely traded equities with a
+    # usable comparison, not stale/imputed prices or continuity-only sessions.
+    # Use each historical row's observation mask, not today's tradable set.
+    observed = prices.valid_bars()[stock_cols]
+    x["breadth_observed"] = observed.sum(axis=1)
+    x["breadth_available"] = len(stock_cols)
+    x["breadth_declared"] = len(m.names())
+    for n in (20, 50):
+        ma = f[f"ma{n}"][stock_cols]
+        eligible = observed & np.isfinite(c[stock_cols]) & np.isfinite(ma)
+        above = c[stock_cols] > ma
+        den = eligible.sum(axis=1)
+        up = (above & eligible).sum(axis=1)
+        x[f"breadth{n}"] = up / den.where(den.gt(0))
+        x[f"breadth{n}_eligible"] = den
+        x[f"breadth{n}_up"] = up
     t = prices.turnover[stock_cols].sum(axis=1)
     x["mkt_turn_ratio"] = t / t.shift(1).rolling(20).mean()
     if m.tech in c:
@@ -140,10 +152,21 @@ def explain(x: pd.Series, comp: pd.Series, sc: float, m: Market) -> dict:
     pct = lambda v: f"{v * 100:+.1f}%"
     n = m.index_name
     hi = lambda a, b: "高於" if x[a] > x[b] else "低於"
+    def breadth_row(n):
+        share = x[f"breadth{n}"]
+        return {"up": int(x[f"breadth{n}_up"]), "eligible": int(x[f"breadth{n}_eligible"]),
+                "share": float(share) if np.isfinite(share) else None}
+    coverage = {"observed": int(x["breadth_observed"]), "available": int(x["breadth_available"]),
+                "declared": int(x["breadth_declared"]), "ma20": breadth_row(20), "ma50": breadth_row(50)}
+    def breadth_text(n):
+        b = coverage[f"ma{n}"]
+        return (f"{n}天線上{b['share'] * 100:.0f}% ({b['up']}/{b['eligible']})"
+                if b["share"] is not None else f"{n}天線未有合格樣本")
     text = {
         "trend": f"{n} {x['idx']:,.0f},{hi('idx', 'ma20')}20天線({x['ma20']:,.0f})、"
                  f"{hi('idx', 'ma50')}50天線、{hi('idx', 'ma200')}200天線",
-        "breadth": f"重點股中有 {x['breadth20'] * 100:.0f}% 企喺20天線上(50天線上:{x['breadth50'] * 100:.0f}%)",
+        "breadth": f"有效成交重點股 {coverage['observed']}/{coverage['declared']}；"
+                   f"{breadth_text(20)}，{breadth_text(50)}",
         "momentum": f"{n}5日 {pct(x['ret5'])}",
         "volatility": f"{n}20日年化波幅 {x['vol20'] * 100:.0f}%,處於一年內第 {x['vol_pct'] * 100:.0f} 百分位",
         "us": f"隔晚美股:標普 {pct(x.get('^GSPC', np.nan))}、納指 {pct(x.get('^IXIC', np.nan))}",
@@ -167,6 +190,8 @@ def explain(x: pd.Series, comp: pd.Series, sc: float, m: Market) -> dict:
     against = [e for e in ev if np.sign(e["value"]) == -side and abs(e["value"]) >= 0.3]
 
     notes = []
+    if coverage["ma20"]["eligible"] == 0:
+        notes.append(f"市寬未有合格20天線樣本（有效成交 {coverage['observed']}/{coverage['declared']}），不計入型勢分數")
     if x["ret5"] > 0.01 and x["breadth20"] < 0.45:
         notes.append("指數升但大部分股票未企穩20天線:屬窄幅上升,可能只係權重股托市,短炒要揀真係有資金嘅股")
     if x["ret5"] < -0.01 and x["breadth20"] > 0.55:
@@ -186,4 +211,4 @@ def explain(x: pd.Series, comp: pd.Series, sc: float, m: Market) -> dict:
     sc = round(float(sc))  # label from the same whole number the page shows
     name, plan = label(sc)
     return {"score": sc, "label": name, "plan": plan,
-            "evidence": ev, "against": against, "notes": notes}
+            "evidence": ev, "against": against, "notes": notes, "breadth_coverage": coverage}
