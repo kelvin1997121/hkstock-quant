@@ -286,6 +286,7 @@ button.tbtn{background:var(--chip);color:var(--ink);border:1px solid var(--borde
       <div class="legend"><span><i style="background:var(--s1)"></i>模擬倉資產</span><span><i style="background:var(--s2)"></i>基準:一半恒指、一半標普500(連股息)</span></div>
       <div id="pchart"></div>
       <div class="note" id="pverdict" hidden></div>
+      <div id="pmatched" style="margin-top:10px" hidden></div>
     </div>
     <div class="card" id="potcard" hidden>
       <h2>小倉 <span class="badge">虛擬,唔係真錢</span></h2>
@@ -773,6 +774,12 @@ function render(d){
     row(d.market?.plan_grid_policy ? "買賣位(歷史未按價位格核對)" : "買賣位", b.plan, b.plan ? `先到目標1 ${b.plan.target_first}% · 先到止蝕 ${b.plan.stop_first}% · 10日都未到 ${b.plan.neither}% · 平均 ${b.plan.mean_r}R` : "") +
     row("長揸分數", b.long, b.long ? `頭10隻每60日跑贏平均 ${fpct(b.long.top_excess)},勝率 ${fpct(b.long.hit)}` : "") +
     row("型勢判斷", b.regime, b.regime ? `偏好/強勢後5日${esc(ixn)}平均 ${b.regime.bull_ret}%,偏淡/弱勢後 ${b.regime.bear_ret}%(全部平均 ${b.regime.all_ret}%)` : "");
+  const q = d.backtest_real, qrow = (name, x, metric, rule) => x ? row(name, {...x, rule}, x.n && x.t != null ? metric() : "樣本唔夠") : "";
+  const sc = x => () => `頭10隻跑贏平均:扣費前 ${fpct(x.gross)},扣費後 ${fpct(x.net)},雙倍成本 ${fpct(x.net_double)}(每次平均成本 ${fpct(x.cost)})`;
+  if (q) $("bt").innerHTML += `<tr><td class="l" colspan="7"><b>真實成本、下一個開市價買入</b><div class="sub">每單 ${num(q.notional, 0)} ${d.market?.key === "us" ? "美元" : "港元"},收費加滑價。上面係舊計法。股價歷史之前已經睇過,呢度合格都唔算新證據。</div></td></tr>` +
+    qrow("短炒分數", q.short, sc(q.short), "IC t值 ≥ 2 及扣費後跑贏平均") +
+    qrow("買賣位", q.plan, () => `扣費後平均 ${q.plan.mean_r}R(扣費前 ${q.plan.gross_r}R,雙倍成本 ${q.plan.double_r}R) · 先到目標 ${q.plan.target_first}% · 先到止蝕 ${q.plan.stop_first}%`, "扣費後平均R > 0 且 t ≥ 2;裂口跌穿止蝕照開市價計") +
+    qrow("長揸分數", q.long, sc(q.long), "重疊調整後 IC t ≥ 2 及扣費後跑贏平均");
   const lv = d.live, clv = d.claude_live || {};
   const coverage = x => `候選可計分 ${x.pick_n ?? x.n ?? 0} 日；缺價 ${x.missing_picks ?? 0}、冇候選 ${x.no_picks ?? 0}、遲發 ${x.late ?? 0}、未能配對 ${x.invalid ?? 0}、待期滿 ${x.pending ?? 0}、舊版本紀錄 ${x.legacy ?? 0}`;
   $("evaluationstatus").textContent = evaluationStatusText(d.market);
@@ -780,6 +787,9 @@ function render(d){
       <div class="note">短炒頭10隻平均跑贏股票池 <b class="${cls(lv.short_excess)}">${fpct(lv.short_excess)}</b>(勝率 ${fpct(lv.short_hit)})· 型勢方向啱 ${fpct(lv.regime_hit)}</div>`
     : `<div class="note">實戰紀錄暫未有已完成計分樣本。</div>`) +
     (lv.pick_n != null ? `<div class="sub">系統：${coverage(lv)}<br>Claude：${coverage(clv)}</div>` : "");
+  const pd = d.picks_daily, pr = (name, x) => x.calls ? `<div class="sub">${name}:${x.calls} 次,扣費後平均每次 ${fpct(x.net.mean)}(t ${fnum(x.net.t)}),減指數 ${fpct(x.vs_index.mean)}(t ${fnum(x.vs_index.t)}),減股票池 ${fpct(x.vs_list.mean)}(t ${fnum(x.vs_list.t)})</div>`
+    : `<div class="sub">${name}:由 ${esc(x.start)} 起記錄,未有已完成樣本。</div>`;
+  if (pd) $("live").innerHTML += `<div class="sub" style="margin-top:8px"><b>新計法:下一個開市價買入、第 5 日收市賣出、扣真實費用</b>(只供參考;股票回報連股息,指數未連)</div>${pr("系統", pd.system)}${pr("Claude", pd.claude)}`;
   renderLiveCharts(d);
 }
 
@@ -932,6 +942,7 @@ function renderPaper(){
       <div>平均每次收費<b>${ap(st.fee_per_trade_pct, 2)}</b></div>` : ""}
     ${st.fees_year_est != null ? `<div>照咁計一年費用<b>${ap(st.fees_year_est)}</b></div>` : ""}`;
   renderVerdict(p.verdict);
+  renderMatched(p.matched);
   renderPlans();
   const h = p.history;
   if (h.length >= 2) lineChart($("pchart"), h.map(x => x[0]), h.map(x => x[1]), h.map(x => x[2]), "模擬倉", "基準", d => d.slice(5));
@@ -1073,6 +1084,25 @@ function renderMaint(m){
     return `<div style="margin-top:8px"><b>${esc(x.at)}</b> <span class="${k}">${l}</span><div class="analysis">${esc(x.text)}</div></div>`; }).join("");
 }
 
+// where the gap to the benchmark comes from (research/PREREG_2027-01-02_cost_benchmark_t.md, part 2; shown only)
+function renderMatched(m){
+  const el = $("pmatched"); el.hidden = !m; if (!m) return;
+  const sg = v => v == null ? "–" : `<span class="${cls(v)}">${v > 0 ? "+" : ""}${num(v, 2)}%</span>`;
+  const x = m.main, o = m.from_open;
+  const row = (name, k, note) => `<tr><td class="l">${name}<div class="sub">${note}</div></td><td>${sg(x[k])}</td><td>${sg(o[k])}</td></tr>`;
+  const ci = v => v.lo == null ? "–" : `${num(v.lo, 2)}% 至 ${num(v.hi, 2)}%`;
+  const say = !m.enough ? "已平倉未夠 10 單:樣本唔夠,未講得係咪識揀股。"
+    : m.ahead_both && x.lo > 0 && o.lo > 0 ? "兩種計法都跑贏,區間都高過零。"
+    : m.ahead_both ? "兩種計法都跑贏,但未能排除好彩。" : "未有兩種計法都跑贏。";
+  el.innerHTML = `<div class="sub"><b>同基準相差由邊度嚟</b>(截至 ${esc(m.asof)} 收市,佔起始資金;只供參考,唔影響上面嘅評核)</div>
+    <div class="scroll"><table><tr><th class="l">來源</th><th>主要計法</th><th>由買入日開市計</th></tr>` +
+    row("投入幾多、幾時投入", "timing", "同時間用同一筆錢買指數,減原有基準") +
+    row("股票波動大細", "calm", "再按每隻股嘅波動(beta)調整") +
+    row("揀股同出入場", "choice", "模擬倉減調整後嘅指數,已扣費用") +
+    `<tr><td class="l">揀股同出入場嘅 95% 區間</td><td>${ci(x)}</td><td>${ci(o)}</td></tr></table></div>
+    <div class="sub">${say} 同時間買指數:${sg(x.a)}(未扣費 ${sg(x.a_free)});按波動調整:${sg(x.b)}(未扣費 ${sg(x.b_free)});模擬倉:${sg(m.account)}。</div>`;
+}
+
 // the success rule written down in advance (research/PREREG_2026-11-15_paper_verdict.md)
 function renderVerdict(v){
   const el = $("pverdict"); el.hidden = !v; if (!v) return;
@@ -1108,6 +1138,25 @@ function renderPlans(){
       <td>${r.entry == null ? "–" : px(r.entry, r.cohort === "hk_grid_v1")}<div class="sub">${esc(r.in || "")}</div></td><td>${r.exit == null ? "–" : px(r.exit, r.cohort === "hk_grid_v1")}<div class="sub">${esc(r.out || "")}</div></td>
       <td>${sg(r.net)}</td><td>${sg(r.idx)}</td><td>${sg(r.base)}</td></tr>`).join("") + `</table></div></details>`
     : `<div class="sub">未有紀錄。每個交易日收市後記低當日候選,下一個交易日開始跟住計。</div>`;
+  if (d.daily) $("plansum").innerHTML += planDailyRows(d.daily);
+}
+// the same plans as one daily portfolio, so overlapping trades are not counted as separate evidence
+function planDailyRows(d){
+  const sg = v => v == null ? "–" : `<span class="${cls(v)}">${pct(v, 2)}</span>`, tt = v => v == null ? "–" : num(v, 2);
+  const cell = x => `<td>${sg(x.mean)}<div class="sub">t ${tt(x.t)}</div></td>`;
+  const row = (name, k) => { const v = k.verdict, x = v || k;
+    const state = v ? `<b class="${v.pass ? "pos" : "neg"}">${v.pass ? "合格" : "不合格"}</b><div class="sub">${esc(v.taken)} 判斷</div>`
+      : `<span class="sub">樣本唔夠</span><div class="sub">${k.signal_days}/${d.min_days} 日 · ${k.done}/${d.min_trades} 單</div>`;
+    return `<tr><td class="l"><b>${name}</b><div class="sub">由 ${esc(k.start)} 起</div></td><td>${k.days_logged}</td><td>${k.plans}</td><td>${k.done}</td>
+      <td>${k.fill_rate == null ? "–" : ap(k.fill_rate, 0)}</td><td>${k.win_rate == null ? "–" : ap(k.win_rate, 0)}</td>${cell(x.net)}${cell(x.excess)}<td>${sg(x.excess_open.mean)}<div class="sub">t ${tt(x.excess_open.t)}</div></td><td>${state}</td></tr>`; };
+  const more = (name, k) => k.done ? `<div>${name}:Newey-West t 淨回報 ${tt(k.net.t_nw)}、減指數 ${tt(k.excess.t_nw)}、開市計 ${tt(k.excess_open.t_nw)};減「唔睇位照買」每單 ${sg(k.vs_base_mean)};` +
+    Object.entries(k.by_exit).map(([w, x]) => `${esc(w)} ${x.n} 單平均 ${sg(x.avg)}`).join("、") + `</div>` : "";
+  const extra = more("港股", d.markets.hk_ct_v1) + more("美股", d.markets.us_ct_v1);
+  return `<tr><td class="l" colspan="10"><b>新計法(逐日組合)</b><div class="sub">上面嘅 t 值將重疊嘅交易當獨立樣本,會高估把握;港股新價位格嗰行只作參考。
+    下面每個交易日只計一次,未成交嘅當現金,要 ${d.min_days} 個訊號日先判斷一次。最後一欄數字係由買入日開市計指數嘅版本,兩種都要過關。</div></td></tr>
+    <tr><th class="l">市場</th><th>記錄日數</th><th>已計計劃</th><th>完成交易</th><th>成交率</th><th>勝率</th><th>每訊號日淨回報</th><th>減指數</th><th>減指數(開市計)</th><th>判斷</th></tr>` +
+    row("港股", d.markets.hk_ct_v1) + row("美股", d.markets.us_ct_v1) +
+    (extra ? `<tr><td class="l sub" colspan="10">只供參考,唔影響判斷:${extra}</td></tr>` : "");
 }
 function checkNote(c){
   if (!c) return "";

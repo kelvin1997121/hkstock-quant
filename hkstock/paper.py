@@ -766,7 +766,7 @@ def refresh_lots(force: bool = False) -> dict:
 
 
 def update(now: datetime | None = None) -> dict:
-    from . import paper_pot      # built on this module, so it cannot be imported at the top
+    from . import paper_bench, paper_pot      # built on this module, so they cannot be imported at the top
     now = now or datetime.now(UTC)
     try:
         refresh_lots()
@@ -791,6 +791,10 @@ def update(now: datetime | None = None) -> dict:
             print(f"::warning::dividend dates not fetched: {e!r}")
     final, view = build_view(final, live, entries, bars, now, outlook)
     write_json(STATE, final)
+    try:
+        view["matched"] = paper_bench.update(final, bars, now)
+    except Exception as e:       # shown beside the account only, so it must not hold it up
+        print(f"::warning::exposure-matched benchmarks skipped: {e!r}")
     write_json(VIEW, view, compact=True)
     try:
         paper_pot.update(final, live, bars, now)

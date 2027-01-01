@@ -16,7 +16,7 @@ import math
 import sys
 from datetime import date, datetime, timedelta
 
-from . import levels, paper
+from . import levels, measure, paper, plans_daily
 
 LOG, VIEW = paper.DATA / "plan_log.json", paper.DOCS / "plans.json"
 HK_GRID_COHORT = "hk_grid_v1"                      # separate preregistered prospective sample
@@ -255,14 +255,18 @@ def last_finished(m: str, now: datetime) -> date:
     raise RuntimeError("no finished session in the last two weeks")
 
 
-def score(log: dict, m: str, now: datetime, download=None) -> bool:
-    """Follow the unfinished plans of one market, once per finished session."""
+def score(log: dict, m: str, now: datetime, download=None, daily: dict | None = None, start_day: date | None = None) -> bool:
+    """Follow the unfinished plans of one market, once per finished session. With `daily`, the plans of the
+    samples registered on 2027-01-02 also leave their result by session there (plans_daily.py)."""
     done = last_finished(m, now)
     pend = [(day, rec) for day, e in log.get(m, {}).items() for rec in e["plans"] if not (rec.get("out") or {}).get("final")]
-    if not pend or log.setdefault("evaluated", {}).get(m) == done.isoformat():
+    # finished plans whose daily result is still missing (no index price at the time) need their prices again
+    owed = plans_daily.owed(daily, log, m, start_day) if daily is not None and start_day is not None else []
+    if not (pend or owed) or log.setdefault("evaluated", {}).get(m) == done.isoformat():
         return False
-    start = date.fromisoformat(min(day for day, _ in pend)) - timedelta(days=7)
-    bars = (download or paper.download)(sorted({rec["t"] for _, rec in pend} | {paper.INDEX[m]}), start)
+    start = date.fromisoformat(min(day for day, _ in pend + owed)) - timedelta(days=7)
+    bars = (download or paper.download)(sorted({rec["t"] for _, rec in pend + owed} | {paper.INDEX[m]}
+                                          | ({paper.BENCH_ETF[m]} if daily is not None else set())), start)
     if bars.get(paper.INDEX[m], done) is None:
         print(f"  plans {m}: no index bar for {done} yet")           # Yahoo not caught up; next run
         return False
@@ -279,6 +283,8 @@ def score(log: dict, m: str, now: datetime, download=None) -> bool:
         out = simulate(rec, bars, m, date.fromisoformat(day), done)
         if out is not None:
             rec["out"] = out
+    if daily is not None and start_day is not None:
+        plans_daily.note(daily, log, m, bars, done, start_day)
     log["evaluated"][m] = done.isoformat()
     return True
 
@@ -324,17 +330,21 @@ def build_view(log: dict, now: datetime) -> dict:
 def update(now: datetime | None = None) -> dict:
     now = now or datetime.now(paper.UTC)
     log = paper.read_json(LOG, {})
+    daily = paper.read_json(plans_daily.STORE, {})
+    starts = {m: measure.start_now(m, now.astimezone(paper.TZ[m]).date()) for m in ("hk", "us")}
     for m in ("hk", "us"):
         d = paper.read_json(paper.DOCS / paper.STOCK_FILES[m], {})
         if record(log, m, d, now.astimezone(paper.TZ[m]).date(), now):
             print(f"  plans {m}: recorded {len(log[m][d['asof']]['plans'])} plans for {d['asof']}")
     for m in ("hk", "us"):
         try:
-            if score(log, m, now):
+            if score(log, m, now, daily=daily, start_day=starts[m]):
                 print(f"  plans {m}: scored through {log['evaluated'][m]}")
         except Exception as e:                    # a bad download must not lose today's record
             print(f"::warning::plans {m} not scored: {e!r}")
     view = build_view(log, now)
+    view["daily"] = plans_daily.build_view(log, daily, starts, now)
+    paper.write_json(plans_daily.STORE, daily, compact=True)
     paper.write_json(LOG, log, compact=True)
     paper.write_json(VIEW, view, compact=True)
     return view

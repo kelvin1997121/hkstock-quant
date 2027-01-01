@@ -32,6 +32,7 @@ class Prices:
     volume: pd.DataFrame
     observed: pd.DataFrame | None = None
     benchmark_recovery: dict | None = None
+    open: pd.DataFrame | None = None      # only for entries in hkstock/measure.py; never filled in
 
     def valid_bars(self) -> pd.DataFrame:
         """Price/volume presence before imputation, for signal and outcome eligibility."""
@@ -58,7 +59,8 @@ class Prices:
         dates = self.close.index.date
         keep = dates <= day if session == "收市後" else dates < day
         obs = self.valid_bars().loc[keep]
-        return Prices(*(getattr(self, name).loc[keep] for name in ("close", "high", "low", "volume")), obs)
+        return Prices(*(getattr(self, name).loc[keep] for name in ("close", "high", "low", "volume")), obs,
+                      open=None if self.open is None else self.open.loc[keep])
 
     def priced_bars(self) -> pd.DataFrame:
         """Complete, positive, finite price range with close inside that range."""
@@ -185,6 +187,19 @@ ARCHIVED_BENCHMARK_CLOSES = {
     ("^HSI", "2026-12-22"): (22230.6797, "https://github.com/kelvin1997121/hkstock-quant/blob/b7e362a0700926ab4e42b12de580119e05076da6/docs/data.json"),
     ("^GSPC", "2026-12-22"): (7318.0698, "https://github.com/kelvin1997121/hkstock-quant/blob/6a042cce206e8054af65ff270dbfa4d238221763/docs/us.json"),
 }
+
+
+def _opens(raw: pd.DataFrame, prices: Prices) -> pd.DataFrame | None:
+    """Opening prices on the grid of `prices`. An open that is missing, or outside its own day's range,
+    stays empty: it is never filled in, so a trade that would need it is left out."""
+    if "Open" not in raw.columns.get_level_values(0):
+        return None
+    o = raw["Open"].copy()
+    o.index = pd.to_datetime(o.index).tz_localize(None)
+    o = o[~o.index.duplicated(keep="last")].reindex(index=prices.close.index, columns=prices.close.columns)
+    o = o.apply(pd.to_numeric, errors="coerce")
+    slack = prices.close.abs() * 1e-6               # adjusted prices carry rounding noise
+    return o.where(o.gt(0) & o.le(prices.high + slack) & o.ge(prices.low - slack))
 
 
 def expected_gaps(index, market: str) -> list[pd.Timestamp]:
@@ -359,6 +374,7 @@ def load(m: Market, period: str = "5y") -> tuple[Prices, pd.DataFrame]:
     high, low = prices.high.ffill(limit=5), prices.low.ffill(limit=5)
     high[m.index], low[m.index] = prices.high[m.index], prices.low[m.index]
     prices = Prices(prices.close.ffill(limit=5), high, low, prices.volume.fillna(0), observed, recovery)
+    prices.open = _opens(raw, prices)
     try:
         g = _download(list(m.context), period)["Close"]
         g.index = pd.to_datetime(g.index).tz_localize(None)
