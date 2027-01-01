@@ -300,6 +300,8 @@ def run(m: Market, use_news: bool = True, use_ai: bool = True, save: bool = True
                        "date": g[k].dropna().index[-1].strftime("%m-%d")}
                    for k, n in m.context.items() if not g.empty and k in g and g[k].notna().any()},
     }
+    if m.key == "hk" and pd.Timestamp(asof).date() >= levels.HK_GRID_START:
+        market["plan_grid_policy"] = levels.HK_GRID_POLICY
     sb_out = None if m.key != "hk" else {"history": [[d.strftime("%Y-%m-%d"), round(float(v), 1)] for d, v in sb.iloc[-30:].items()],
               "top": flows.southbound_top(), "sum5": _num(sb.iloc[-5:].sum(), 1) if len(sb) else None,
               "sum20": _num(sb.iloc[-20:].sum(), 1) if len(sb) else None}

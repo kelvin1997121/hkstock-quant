@@ -1091,7 +1091,9 @@ def _brief_extras(v: dict) -> list[str]:
     pl = read_json(DOCS / "plans.json", None)
     if pl:
         out.append("系統買賣計劃實測(每日候選照買入區、止蝕、目標去做嘅假交易,扣埋費用;樣本夠之前只供參考,唔好當結論):")
-        for m, name in (("hk", "港股"), ("us", "美股")):
+        names = (("hk", "港股舊版(未核對價位格)"), ("hk_grid_v1", "港股新價位格(獨立樣本)"),
+                 ("us", "美股")) if "hk_grid_v1" in pl["markets"] else (("hk", "港股"), ("us", "美股"))
+        for m, name in names:
             k = pl["markets"].get(m) or {}
             verdict = k.get("verdict")
             out.append(f"- {name}:{k.get('signal_days', 0)}/{pl['min_days']} 個訊號日,完成 {k.get('done', 0)}/{pl['min_trades']} 單,"

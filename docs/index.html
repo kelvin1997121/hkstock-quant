@@ -566,7 +566,10 @@ function renderValues(d){
       `<td>${Number.isFinite(x.r.target) && x.r.target > 0 ? `${px(x.r.target)}${x.quoteValid ? `(${pct(x.r.target / s.close - 1, 0)})` : ""}` : "–"}</td></tr>`).join("");
 }
 
-const px = v => v==null ? "–" : num(v, v < 1 ? 3 : 2);
+const px = (v, grid = false) => v==null ? "–" : num(v,
+  v < 1 || (grid && v <= 10 && Math.abs(v * 100 - Math.round(v * 100)) > 1e-7) ? 3 : 2);
+const gridPrice = p => p?.price_grid?.policy === "hkex-table01-v1" && p?.price_grid?.instrument === "table01";
+const planPx = (v, p) => px(v, gridPrice(p));
 const fxOf = t => t.endsWith(".HK") ? 1 : 7.8;
 const earnNote = x => x.earn_days != null && x.earn_days >= 0 && x.earn_days <= 7
   ? `${x.earn_days === 0 ? "今日" : x.earn_days + " 日後"}(${x.earnings}${x.earnings_est ? ",按去年日期估計" : ""})公佈業績,前後波幅可能好大` : "";
@@ -584,24 +587,28 @@ function sizeLine(p, s){
 }
 
 function planBlock(p, kind){
-  const pl = p.plan || {};
+  const pl = p.plan || {}, price = v => planPx(v, pl);
+  const invalid = '<div class="note wrn">價位格或價位順序無效，暫無可核對嘅計劃。</div>';
+  const unclassified = '<div class="note wrn">未核對呢隻證券嘅交易價位格，只供參考。</div>';
   if (kind === "short") { const s = pl.short || {};
+    if (s.grid_status === "invalid") return invalid;
     const far = s.t1_pct != null && s.rr != null && s.rr > 4 ? `<span></span><span class="wrn">目標1離現價遠(+${s.t1_pct}%),1-2星期內未必到</span>` : "";
-    return `<div class="plan"><span>買入區</span><b>${px(s.entry_low)} – ${px(s.entry_high)}</b>
-      <span>止蝕</span><b class="neg">${px(s.stop)}(${s.stop_pct}%)</b>
-      <span>目標</span><b class="pos">${px(s.t1)}(+${s.t1_pct}%) / ${px(s.t2)}</b>
-      <span>回報風險比</span><b>${s.rr ?? "–"} : 1</b>${far}${sizeLine(p, s)}</div>`; }
+    return `<div class="plan"><span>買入區</span><b>${price(s.entry_low)} – ${price(s.entry_high)}</b>
+      <span>止蝕</span><b class="neg">${price(s.stop)}(${s.stop_pct}%)</b>
+      <span>目標</span><b class="pos">${price(s.t1)}(+${s.t1_pct}%) / ${price(s.t2)}</b>
+      <span>回報風險比</span><b>${s.rr ?? "–"} : 1</b>${far}${s.grid_status === "unclassified" ? "" : sizeLine(p, s)}</div>${s.grid_status === "unclassified" ? unclassified : ""}`; }
   const l = pl.long || {};
-  return `<div class="plan"><span>收集區</span><b>${px(l.zone_low)} – ${px(l.zone_high)}</b>
-    <span>長線止蝕</span><b class="neg">${px(l.stop)}</b><span>目標</span><b class="pos">${px(l.target)}</b></div>`;
+  if (l.grid_status === "invalid") return invalid;
+  return `<div class="plan"><span>收集區</span><b>${price(l.zone_low)} – ${price(l.zone_high)}</b>
+    <span>長線止蝕</span><b class="neg">${price(l.stop)}</b><span>目標</span><b class="pos">${price(l.target)}</b></div>${l.grid_status === "unclassified" ? unclassified : ""}`;
 }
 
 function pickCard(p, kind, quote = p){
   PICK[p.ticker] = p;
   const f = p.fund || {}, x = valueOf(p.ticker, p.close, quote);
   const fund = [f.pe!=null?`PE ${f.pe}`:"", f.yield?`息率 ${f.yield}%`:"", f.pb!=null?`PB ${f.pb}`:""].filter(Boolean).join(" · ");
-  const lv = kind==="short" ? `收 ${px(p.close)} · RSI ${Math.round(p.rsi)}`
-                            : `收 ${px(p.close)} · 一年動力 ${pct(p.mom_12_1,0)} · 波幅 ${(p.vol60*100).toFixed(0)}%`;
+  const lv = kind==="short" ? `收 ${planPx(p.close, p.plan)} · RSI ${Math.round(p.rsi)}`
+                            : `收 ${planPx(p.close, p.plan)} · 一年動力 ${pct(p.mom_12_1,0)} · 波幅 ${(p.vol60*100).toFixed(0)}%`;
   return `<div class="pick"><div class="top"><span><span class="nm">${esc(p.name)}</span> <span class="sub">${esc(p.ticker)}</span></span><span class="badge">${Math.round(p.score)}分</span></div>
     <div style="display:flex;justify-content:space-between;align-items:center"><span class="tag">${esc(p.theme)}</span>${spark(p.spark)}</div>
     ${earnNote(p) ? `<div class="earn">${earnNote(p)}</div>` : ""}
@@ -755,7 +762,7 @@ function render(d){
         <td class="l">${esc(p.name)} <span class="sub">${esc(p.ticker)}</span>${earnNote(p) ? ` <span class="wrn">📅</span>` : ""}</td>
         <td><b class="${p.score >= 60 ? "pos" : p.score < 40 ? "neg" : ""}">${Math.round(p.score)}</b></td>
         <td class="${cls(p.ret5)}">${pct(p.ret5)}</td><td class="${cls(p.ret20)}">${pct(p.ret20)}</td>
-        <td>${px(s.entry_low)} – ${px(s.entry_high)}</td><td class="neg">${px(s.stop)}</td>
+        <td>${planPx(s.entry_low, p.plan)} – ${planPx(s.entry_high, p.plan)}${s.grid_status && s.grid_status !== "verified" ? '<div class="sub wrn">價位未核對</div>' : ""}</td><td class="neg">${planPx(s.stop, p.plan)}</td>
         <td class="l"><span class="livepx" data-t="${esc(p.ticker)}" data-k="short"></span></td></tr>`; }).join("")).join("");
   $("news").innerHTML = d.news.slice(0,40).map(n => `<li><span class="sub">${esc(n.time)} ${esc(n.source)}</span> <a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a> ${n.themes.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</li>`).join("");
 
@@ -763,7 +770,7 @@ function render(d){
   const b = d.backtest, row = (name, x, metric) => x ? `<tr><td>${name}</td><td>${x.start ? x.start+" 至 "+x.end : x.n ? "近五年" : "–"}</td><td>${x.n}${x.missing_dates ? `<br><span class="sub">缺價排除 ${x.missing_dates} 日</span>` : ""}${x.undefined_dates ? `<br><span class="sub">無有效相關 ${x.undefined_dates} 日</span>` : ""}${x.missing_trades ? `<br><span class="sub">缺價排除 ${x.missing_trades} 單</span>` : ""}</td><td>${metric}</td><td>${fnum(x.t)}</td><td class="${x.pass?"pass":"fail"}">${x.pass?"合格":"未證實有效"}</td><td class="l sub">${esc(x.rule)}</td></tr>` : "";
   $("bt").innerHTML = `<tr><th>測試</th><th>期間</th><th>樣本</th><th>結果</th><th>t值</th><th>結論</th><th class="l">合格標準</th></tr>` +
     row("短炒分數", b.short, b.short ? `頭10隻每5日跑贏平均 ${fpct(b.short.top_excess)}(扣成本 ${fpct(b.short.top_excess_net)}),勝率 ${fpct(b.short.hit)}` : "") +
-    row("買賣位", b.plan, b.plan ? `先到目標1 ${b.plan.target_first}% · 先到止蝕 ${b.plan.stop_first}% · 10日都未到 ${b.plan.neither}% · 平均 ${b.plan.mean_r}R` : "") +
+    row(d.market?.plan_grid_policy ? "買賣位(歷史未按價位格核對)" : "買賣位", b.plan, b.plan ? `先到目標1 ${b.plan.target_first}% · 先到止蝕 ${b.plan.stop_first}% · 10日都未到 ${b.plan.neither}% · 平均 ${b.plan.mean_r}R` : "") +
     row("長揸分數", b.long, b.long ? `頭10隻每60日跑贏平均 ${fpct(b.long.top_excess)},勝率 ${fpct(b.long.hit)}` : "") +
     row("型勢判斷", b.regime, b.regime ? `偏好/強勢後5日${esc(ixn)}平均 ${b.regime.bull_ret}%,偏淡/弱勢後 ${b.regime.bear_ret}%(全部平均 ${b.regime.all_ret}%)` : "");
   const lv = d.live, clv = d.claude_live || {};
@@ -837,6 +844,8 @@ function parseHoldings(text){
 }
 function holdingNotes(s, h){
   const n = [], lp = s.plan.long, sp = s.plan.short;
+  const price = v => planPx(v, s.plan);
+  if ([lp.grid_status, sp.grid_status].some(x => x && x !== "verified")) n.push(["wrn", "買賣位未核對價位格或順序"]);
   if (s.suspended) n.push(["wrn", "近 10 日冇成交(可能停牌),分析用最後成交價"]);
   if (s.stale) {
     n.push(["wrn", "本日成交數據未齊或冇成交，評分及買賣位暫不可用；請核對券商最新價"]);
@@ -845,13 +854,13 @@ function holdingNotes(s, h){
     return n;
   }
   if (earnNote(s)) n.push(["wrn", earnNote(s)]);
-  if (lp.stop && s.close < lp.stop) n.push(["neg", `已跌穿長線止蝕參考位 ${px(lp.stop)}`]);
+  if ((!lp.grid_status || lp.grid_status === "verified") && lp.stop && s.close < lp.stop) n.push(["neg", `已跌穿長線止蝕參考位 ${price(lp.stop)}`]);
   if (s.above_ma200 === false) n.push(["neg", "企喺200天線之下,長線趨勢向下"]);
   if (s.above_ma200 && s.above_ma50 && s.above_ma20) n.push(["pos", "企穩20/50/200天線,趨勢健康"]);
   else if (s.above_ma200 && !s.above_ma50) n.push(["wrn", "跌穿50天線,中期轉弱,留意200天線支持"]);
   if (s.rsi > 75) n.push(["wrn", `RSI ${Math.round(s.rsi)},短線過熱`]);
-  if (s.plan.resistance && s.close >= s.plan.resistance * 0.98) n.push(["wrn", `接近20日高位阻力 ${px(s.plan.resistance)}`]);
-  if (h.pl > 0.3) n.push(["wrn", `已賺 ${(h.pl*100).toFixed(0)}%,短線止蝕參考 ${px(sp.stop)} 可用嚟保住利潤`]);
+  if (s.plan.resistance && s.close >= s.plan.resistance * 0.98) n.push(["wrn", `接近20日高位阻力 ${price(s.plan.resistance)}`]);
+  if (h.pl > 0.3 && (!sp.grid_status || sp.grid_status === "verified")) n.push(["wrn", `已賺 ${(h.pl*100).toFixed(0)}%,短線止蝕參考 ${price(sp.stop)} 可用嚟保住利潤`]);
   if (h.pl < -0.2) n.push(["neg", `已蝕 ${(-h.pl*100).toFixed(0)}%,值得重新檢查當初買入理由`]);
   const x = valueOf(h.ticker, s.close, s);
   if (x) n.push([x.c, `估值:${x.label}${x.more} · ${x.receipt}`]);
@@ -890,9 +899,9 @@ function renderHoldings(){
     <div class="scroll" style="margin-top:10px"><table><tr><th>股票</th><th>現價</th><th>成本</th><th>盈虧</th><th>佔比</th><th>短炒分</th><th>長揸分</th><th>支持 / 阻力</th><th>止蝕參考(短 / 長)</th><th class="l">數據提示</th></tr>` +
     out.map(o => { if (!o.s) return `<tr><td>${esc(o.h.raw)}</td><td colspan="9" class="l sub">未有數據:唔喺股票池,或者格式唔啱(代號 股數 成本)。</td></tr>`;
       const s = o.s, h = o.h, x = valueOf(h.ticker, s.close, s);
-      return `<tr><td>${esc(s.name)} <span class="sub">${esc(h.ticker)}</span>${x ? `<div class="sub">估值 <b class="${x.c}">${x.label}</b> · ${esc(x.receipt)}</div>` : ""}</td><td>${px(s.close)} <span class="${cls(s.ret1)}">${pct(s.ret1)}</span></td><td>${px(h.cost)}</td>
+      return `<tr><td>${esc(s.name)} <span class="sub">${esc(h.ticker)}</span>${x ? `<div class="sub">估值 <b class="${x.c}">${x.label}</b> · ${esc(x.receipt)}</div>` : ""}</td><td>${planPx(s.close, s.plan)} <span class="${cls(s.ret1)}">${pct(s.ret1)}</span></td><td>${px(h.cost)}</td>
         <td class="${cls(h.pl)}">${pct(h.pl)}</td><td>${(o.val/tot*100).toFixed(0)}%</td><td>${s.short_score==null?"–":Math.round(s.short_score)}</td><td>${s.long_score==null?"–":Math.round(s.long_score)}</td>
-        <td>${s.stale ? "–" : px(s.plan.support) + " / " + px(s.plan.resistance)}</td><td>${s.stale ? "–" : px(s.plan.short.stop) + " / " + px(s.plan.long.stop)}</td>
+        <td>${s.stale ? "–" : planPx(s.plan.support, s.plan) + " / " + planPx(s.plan.resistance, s.plan)}</td><td>${s.stale ? "–" : planPx(s.plan.short.stop, s.plan) + " / " + planPx(s.plan.long.stop, s.plan)}</td>
         <td class="l">${holdingNotes(s, h).map(([c,t]) => `<div class="${c}">${esc(t)}</div>`).join("") || "–"}</td></tr>`; }).join("") + `</table></div>
     <div class="sub" style="margin-top:8px">分數 0-100 = 喺股票池入面排第幾(100 最強)。美股按 1 美元 = 7.8 港元計。以上只係數據整理,唔係買賣建議。</div>`;
 }
@@ -1088,14 +1097,15 @@ function renderPlans(){
     return `<tr><td class="l"><b>${name}</b></td><td>${k.days_logged}</td><td>${k.plans}</td><td>${k.done}</td><td>${k.fill_rate == null ? "–" : ap(k.fill_rate, 0)}</td>
       <td>${k.win_rate == null ? "–" : ap(k.win_rate, 0)}</td><td>${sg(k.day_mean)}<div class="sub">t ${k.t ?? "–"}</div></td>
       <td>${sg(k.excess_mean)}<div class="sub">t ${k.excess_t ?? "–"}</div></td><td>${sg(k.vs_base_mean)}<div class="sub">t ${k.vs_base_t ?? "–"}</div></td><td>${state}</td></tr>`; };
+  const grid = d.markets.hk_grid_v1;
   $("plansum").innerHTML = `<tr><th class="l">市場</th><th>記錄日數</th><th>計劃數</th><th>完成交易</th><th>成交率</th><th>勝率</th>
-    <th>每日平均淨回報</th><th>減指數</th><th>減「唔睇位照買」</th><th>判斷</th></tr>` + row("港股", d.markets.hk) + row("美股", d.markets.us);
-  const rec = [...d.markets.hk.recent, ...d.markets.us.recent].sort((a, b) => b.day.localeCompare(a.day)).slice(0, 80);
+    <th>每日平均淨回報</th><th>減指數</th><th>減「唔睇位照買」</th><th>判斷</th></tr>` + row(grid ? "港股舊版(未核對價位格)" : "港股", d.markets.hk) + (grid ? row("港股新價位格(獨立樣本)", grid) : "") + row("美股", d.markets.us);
+  const rec = [...d.markets.hk.recent, ...(grid?.recent || []), ...d.markets.us.recent].sort((a, b) => b.day.localeCompare(a.day)).slice(0, 80);
   $("planrecent").innerHTML = rec.length ? `<details><summary class="sub">最近嘅計劃同結果(${rec.length})</summary><div class="scroll"><table>
     <tr><th>訊號日</th><th class="l">股票</th><th>限價 / 止蝕 / 目標</th><th>狀態</th><th>買入</th><th>賣出</th><th>扣費後</th><th>同期指數</th><th>唔睇位照買</th></tr>` +
-    rec.map(r => `<tr><td>${esc(r.day)}</td><td class="l">${esc(r.name)} <span class="sub">${esc(r.t)}</span></td><td>${px(r.eh)} / ${px(r.stop)} / ${px(r.t1)}</td>
+    rec.map(r => `<tr><td>${esc(r.day)}</td><td class="l">${esc(r.name)} <span class="sub">${esc(r.t)}</span>${r.cohort ? '<div class="sub">' + (r.cohort === "hk_grid_v1" ? "新價位格" : "舊版") + "</div>" : ""}</td><td>${px(r.eh, r.cohort === "hk_grid_v1")} / ${px(r.stop, r.cohort === "hk_grid_v1")} / ${px(r.t1, r.cohort === "hk_grid_v1")}</td>
       <td>${esc(PLAN_STATUS[r.status] || r.status)}${r.why ? `<div class="sub">${esc(r.why)}</div>` : ""}</td>
-      <td>${r.entry == null ? "–" : px(r.entry)}<div class="sub">${esc(r.in || "")}</div></td><td>${r.exit == null ? "–" : px(r.exit)}<div class="sub">${esc(r.out || "")}</div></td>
+      <td>${r.entry == null ? "–" : px(r.entry, r.cohort === "hk_grid_v1")}<div class="sub">${esc(r.in || "")}</div></td><td>${r.exit == null ? "–" : px(r.exit, r.cohort === "hk_grid_v1")}<div class="sub">${esc(r.out || "")}</div></td>
       <td>${sg(r.net)}</td><td>${sg(r.idx)}</td><td>${sg(r.base)}</td></tr>`).join("") + `</table></div></details>`
     : `<div class="sub">未有紀錄。每個交易日收市後記低當日候選,下一個交易日開始跟住計。</div>`;
 }
@@ -1173,6 +1183,11 @@ function applyLive(){
     const p = PICK[el.dataset.t], q = LIVE[tcCode(el.dataset.t)];
     if (!p || !q) { el.textContent = ""; return; }
     let st = "", c = "";
+    const gridStatus = p.plan[el.dataset.k]?.grid_status;
+    if (gridStatus && gridStatus !== "verified") {
+      el.textContent = "即時 " + planPx(q.price, p.plan) + " · 價位未核對";
+      return;
+    }
     if (el.dataset.k === "short") { const s = p.plan.short;
       if (s.stop != null && q.price < s.stop) { st = "已跌穿止蝕"; c = "neg"; }
       else if (s.t1 != null && q.price >= s.t1) { st = "已到目標1"; c = "pos"; }
@@ -1185,7 +1200,7 @@ function applyLive(){
       else if (l.zone_high != null && q.price > l.zone_high) { st = "高於收集區,等回調"; c = "wrn"; }
       else { st = "低於收集區"; c = "wrn"; }
     }
-    el.innerHTML = `即時 ${px(q.price)} <span class="${cls(q.pct / 100)}">(${q.pct > 0 ? "+" : ""}${q.pct.toFixed(2)}%)</span> · <span class="${c}">${st}</span>`;
+    el.innerHTML = `即時 ${planPx(q.price, p.plan)} <span class="${cls(q.pct / 100)}">(${q.pct > 0 ? "+" : ""}${q.pct.toFixed(2)}%)</span> · <span class="${c}">${st}</span>`;
   });
 }
 setInterval(liveTick, 30000);
