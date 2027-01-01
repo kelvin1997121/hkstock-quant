@@ -16,9 +16,10 @@ import math
 import sys
 from datetime import date, datetime, timedelta
 
-from . import paper
+from . import levels, paper
 
 LOG, VIEW = paper.DATA / "plan_log.json", paper.DOCS / "plans.json"
+HK_GRID_COHORT = "hk_grid_v1"                      # separate preregistered prospective sample
 LISTS = ("short", "tech")                       # candidate lists in docs/data.json and docs/us.json
 VALID_DAYS, HOLD_DAYS = 3, 10                   # sessions the order works; sessions held at most
 NOTIONAL = {"hk": 20_000.0, "us": 2_500.0}      # per trade, in the stock's own currency
@@ -30,7 +31,7 @@ RULES = (f"每個交易日收市後,系統將短炒候選同科技股候選嘅�
          "平均扣費後要賺,而且要跑贏指數,兩樣都要唔似係好彩(t 值 2 或以上)先算合格。規則喺睇到結果之前已經寫死。")
 
 
-def candidates(d: dict) -> list[dict]:
+def candidates(d: dict, grid_day: date | None = None) -> list[dict]:
     """Today's short-term candidates with their plans, each ticker once."""
     seen, out = set(), []
     for k in LISTS:
@@ -43,9 +44,18 @@ def candidates(d: dict) -> list[dict]:
             rec = {"t": t, "name": p.get("name", t), "src": k, "theme": p.get("theme"), "close": p.get("close"),
                    "score": None if p.get("score") is None else round(p["score"], 1),
                    "el": s.get("entry_low"), "eh": s.get("entry_high"), "stop": s.get("stop"), "t1": s.get("t1")}
-            levels = [rec["stop"], rec["eh"], rec["t1"]]
-            if not all(isinstance(v, (int, float)) and v == v for v in levels) or not levels[0] < levels[1] < levels[2]:
+            refs = [rec["stop"], rec["eh"], rec["t1"]]
+            if not all(isinstance(v, (int, float)) and v == v for v in refs) or not refs[0] < refs[1] < refs[2]:
                 rec["out"] = {"status": "invalid", "final": True}
+            if grid_day is not None:
+                meta = (p.get("plan") or {}).get("price_grid")
+                expect = {"policy": levels.HK_GRID_POLICY, "asof": grid_day.isoformat(), "instrument": "table01"}
+                rec.update(grid_policy=levels.HK_GRID_POLICY, grid_asof=grid_day.isoformat(), t2=s.get("t2"))
+                if ((d.get("market") or {}).get("plan_grid_policy") != levels.HK_GRID_POLICY
+                        or meta != expect or s.get("grid_status") != "verified"
+                        or not levels.verified_short(s, grid_day, t)):
+                    rec["out"] = {"status": "invalid", "final": True,
+                                  "reason": "price-grid-unverified-or-invalid"}
             out.append(rec)
     return out
 
@@ -56,7 +66,14 @@ def record(log: dict, m: str, d: dict, today: date, now: datetime) -> bool:
     asof = d.get("asof")
     if d.get("session") != "收市後" or asof != today.isoformat() or asof in days:
         return False
-    days[asof] = {"logged": paper.iso(now), "regime": (d.get("regime") or {}).get("label"), "plans": candidates(d)}
+    # Legacy first-write records never get relabeled, even if a later run has
+    # new metadata. A new-date HK record without verified evidence fails
+    # closed in the new, separate cohort; it cannot enter legacy results.
+    grid_day = today if m == "hk" and today >= levels.HK_GRID_START else None
+    days[asof] = {"logged": paper.iso(now), "regime": (d.get("regime") or {}).get("label"),
+                  "plans": candidates(d, grid_day)}
+    if grid_day is not None:
+        days[asof]["cohort"] = HK_GRID_COHORT
     return True
 
 
@@ -100,6 +117,14 @@ def simulate(rec: dict, bars, m: str, d0: date, last_done: date):
     Returns the outcome, or None when the stock has no prices in this run (try again next time).
     "final" means later prices cannot change it."""
     t = rec["t"]
+    # Defence in depth for newly-versioned records only; preserve the existing
+    # evaluator and every previously recorded order/outcome byte-for-byte.
+    if "grid_policy" in rec:
+        sh = {"entry_low": rec.get("el"), "entry_high": rec.get("eh"), "stop": rec.get("stop"),
+              "t1": rec.get("t1"), "t2": rec.get("t2")}
+        if (m != "hk" or d0 < levels.HK_GRID_START or rec["grid_policy"] != levels.HK_GRID_POLICY
+                or rec.get("grid_asof") != d0.isoformat() or not levels.verified_short(sh, d0, t)):
+            return {"status": "invalid", "final": True, "reason": "price-grid-unverified-or-invalid"}
     if t not in bars.frames:
         return None
     days = [ts.date() for ts in bars.frames[t].index if d0 < ts.date() <= last_done and bars.get(t, ts.date())]
@@ -260,8 +285,16 @@ def score(log: dict, m: str, now: datetime, download=None) -> bool:
 
 def build_view(log: dict, now: datetime) -> dict:
     markets = {}
-    for m in ("hk", "us"):
-        days = log.get(m, {})
+    # Keep historical HK verdict/statistics tied to the original version.
+    # US stays exactly as before. Both cohorts' unfinished records continue
+    # the same forward settlement path; no previous date or outcome is recast.
+    for m in ("hk", "us", HK_GRID_COHORT):
+        if m == "hk":
+            days = {day: e for day, e in log.get("hk", {}).items() if "cohort" not in e}
+        elif m == HK_GRID_COHORT:
+            days = {day: e for day, e in log.get("hk", {}).items() if e.get("cohort") == HK_GRID_COHORT}
+        else:
+            days = log.get(m, {})
         s = summarise(days)
         frozen = log.setdefault("verdict", {}).get(m)
         if frozen is None:
@@ -278,8 +311,14 @@ def build_view(log: dict, now: datetime) -> dict:
                                "idx": o.get("idx"), "base": (o.get("base") or {}).get("net")})
             if len(recent) >= 60:
                 break
+        if m == HK_GRID_COHORT:
+            for r in recent:
+                r["cohort"] = HK_GRID_COHORT
+        elif m == "hk":
+            for r in recent:
+                r["cohort"] = "hk_legacy"
         markets[m] = {**s, "verdict": frozen, "recent": recent[:60]}
-    return {"updated": paper.hkt_str(now), "rules": RULES, "min_days": MIN_DAYS, "min_trades": MIN_TRADES, "markets": markets}
+    return {"updated": paper.hkt_str(now), "rules": RULES + " 港股舊版未核對價位格；新價位格樣本獨立計，唔會改舊計劃或舊判斷。", "min_days": MIN_DAYS, "min_trades": MIN_TRADES, "markets": markets}
 
 
 def update(now: datetime | None = None) -> dict:

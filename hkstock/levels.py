@@ -21,12 +21,103 @@ Prices are rounded to the exchange tick (HK spread table; US 0.01).
 from __future__ import annotations
 
 import math
+from datetime import date
+from decimal import Decimal, InvalidOperation, ROUND_FLOOR, ROUND_HALF_EVEN
 
 import numpy as np
 import pandas as pd
 
 HK_TICKS = [(0.25, 0.001), (0.5, 0.005), (10, 0.01), (20, 0.02), (100, 0.05), (200, 0.1),
             (500, 0.2), (1000, 0.5), (2000, 1), (5000, 2), (math.inf, 5)]
+
+# New *hypothetical order levels* only, never raw/adjusted bars or moving averages.
+# HKEX code 01, full spread table in Phase 2 FAQ pp. 2-3:
+# https://www.hkex.com.hk/-/media/HKEX-Market/Services/Circulars-and-Notices/Participant-and-Members-Circulars/SEHK/2026/ReductionofMinimumSpreadsFAQP2_E.pdf
+# Phase 1 launched 2025-08-04, Phase 2 launched 2026-08-03.
+HKEX_PHASE1 = date(2025, 8, 4)
+HKEX_PHASE2 = date(2026, 8, 3)
+HK_GRID_START = date(2027, 1, 4)
+HK_GRID_POLICY = "hkex-table01-v1"
+# Explicit reviewed HKD equity/REIT universe from HKEX Full List of Securities,
+# labeled 2027-01-04 (retrieved 2027-01-01; prospective classification only).
+# All 80 below have table code 1. New additions must be reviewed; .HK is not proof
+# (e.g. 3033.HK is an ETP / table 5). Source URL: HKEX ListOfSecurities.xlsx.
+HK_GRID_CODES = frozenset(
+    "0001 0002 0003 0005 0006 0012 0016 0020 0175 0285 0291 0316 0358 0386 0388 "
+    "0669 0688 0700 0728 0762 0817 0823 0857 0883 0939 0941 0960 0981 0992 "
+    "1024 1088 1093 1109 1113 1171 1177 1208 1211 1299 1347 1398 1801 1810 1818 "
+    "1919 1929 2015 2020 2202 2252 2269 2318 2331 2333 2359 2382 2388 2600 2618 "
+    "2628 2888 2899 3690 3988 3993 6160 6181 6682 6862 9618 9633 9866 9868 "
+    "9880 9888 9926 9961 9988 9992 9999".split())
+HK_GRID_TICKERS = frozenset(code + ".HK" for code in HK_GRID_CODES)
+
+
+def _table01(day: date):
+    # Upper endpoint is inclusive; prices are exact decimal exchange values.
+    low = [("0.25", ".001"), ("10", ".005")] if day >= HKEX_PHASE2 else [
+        ("0.25", ".001"), ("0.50", ".005"), ("10", ".01")]
+    middle = [("20", ".01"), ("50", ".02"), ("100", ".05")] if day >= HKEX_PHASE1 else [
+        ("20", ".02"), ("100", ".05")]
+    upper = [("200", ".1"), ("500", ".2"), ("1000", ".5"), ("2000", "1"),
+             ("5000", "2"), ("9995", "5")]
+    return [(Decimal(lim), Decimal(step)) for lim, step in low + middle + upper]
+
+
+def _grid_decimal(p):
+    if isinstance(p, (bool, np.bool_)):
+        return None
+    try:
+        x = Decimal(str(p))
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+    return x if x.is_finite() and Decimal(".01") <= x <= Decimal("9995") else None
+
+
+def table01_price(p, day: date, ticker: str, mode: str = "nearest") -> float | None:
+    """Round a hypothetical order reference on table 01 for a reviewed ticker/date.
+
+    Never classify by suffix alone. Invalid prices below HKEX minimum or above
+    maximum are not clamped. Round down for buy/stop, nearest-even for target as
+    in the old policy; the full plan is checked for ordering after rounding.
+    Historical day controls table rules only, not a claim of historical instrument
+    membership from the prospective whitelist.
+    """
+    if ticker not in HK_GRID_TICKERS or mode not in ("nearest", "down"):
+        return None
+    x = _grid_decimal(p)
+    if x is None:
+        return None
+    step = next(sp for lim, sp in _table01(day) if x <= lim)
+    v = (x / step).to_integral_value(rounding=ROUND_FLOOR if mode == "down" else ROUND_HALF_EVEN) * step
+    return float(v)
+
+
+def valid_table01(p, day: date, ticker: str) -> bool:
+    x = _grid_decimal(p)
+    if ticker not in HK_GRID_TICKERS or x is None:
+        return False
+    step = next(sp for lim, sp in _table01(day) if x <= lim)
+    return x % step == 0
+
+
+def _ordered_short(s: dict) -> bool:
+    try:
+        return 0 < s["stop"] < s["entry_low"] <= s["entry_high"] < s["t1"] < s["t2"]
+    except (ValueError, TypeError, KeyError):
+        return False
+
+
+def _ordered_long(s: dict) -> bool:
+    try:
+        return 0 < s["stop"] < s["zone_low"] <= s["zone_high"] < s["target"]
+    except (ValueError, TypeError, KeyError):
+        return False
+
+
+def verified_short(s: dict, day: date, ticker: str) -> bool:
+    return (all(valid_table01(s.get(k), day, ticker)
+                for k in ("stop", "entry_low", "entry_high", "t1", "t2"))
+            and _ordered_short(s))
 
 
 def tick_round(p: float, market: str, mode: str = "nearest") -> float | None:
@@ -81,7 +172,7 @@ def plan_for(L: dict, t: str, market: str, i: int = -1) -> dict:
     el, eh, st, t1 = g("entry_low"), g("entry_high"), g("stop"), g("t1")
     mid = (el + eh) / 2 if el and eh else None
     rr = (t1 - mid) / (mid - st) if mid and st and t1 and mid > st else None
-    return {
+    out = {
         "short": {"entry_low": r("entry_low", "down"), "entry_high": r("entry_high", "down"), "stop": r("stop", "down"),
                   "t1": r("t1"), "t2": r("t2"), "rr": round(rr, 2) if rr else None,
                   "stop_pct": round((st / mid - 1) * 100, 1) if mid and st else None,
@@ -90,6 +181,48 @@ def plan_for(L: dict, t: str, market: str, i: int = -1) -> dict:
                  "target": r("long_target")},
         "support": r("support", "down"), "resistance": r("res20"), "high52": r("res250"),
     }
+
+    # The new price policy is prospective, and is applied to the actual plan
+    # frame row date, never to an intraday clock or to earlier frozen records.
+    # US, other products and earlier rows retain legacy numeric behavior.
+    if market != "hk":
+        return out
+    day = pd.Timestamp(L["entry_high"][t].index[i]).date()
+    if day < HK_GRID_START:
+        return out
+    out["price_grid"] = {"policy": HK_GRID_POLICY, "asof": day.isoformat(),
+                         "instrument": "table01" if t in HK_GRID_TICKERS else "unverified"}
+    if t not in HK_GRID_TICKERS:
+        # Keep existing numeric references for excluded/unreviewed products,
+        # but do not present these as exchange-grid verified or admit a trade.
+        out["short"]["grid_status"] = out["long"]["grid_status"] = "unclassified"
+        return out
+    r = lambda k, mode="nearest": table01_price(g(k), day, t, mode)
+    sh = {"entry_low": r("entry_low", "down"), "entry_high": r("entry_high", "down"),
+          "stop": r("stop", "down"), "t1": r("t1"), "t2": r("t2")}
+    lo = {"zone_low": r("zone_low", "down"), "zone_high": r("zone_high", "down"),
+          "stop": r("long_stop", "down"), "target": r("long_target")}
+    good = verified_short(sh, day, t)
+    if good:
+        # Recompute only published plan diagnostics from the executable rounded
+        # references. Positions, indicators and historical backtests are unchanged.
+        el, eh, st, t1 = (sh[k] for k in ("entry_low", "entry_high", "stop", "t1"))
+        mid = (el + eh) / 2
+        sh.update(rr=round((t1 - mid) / (mid - st), 2),
+                  stop_pct=round((st / mid - 1) * 100, 1), t1_pct=round((t1 / mid - 1) * 100, 1),
+                  grid_status="verified")
+    else:
+        # Do not silently invent levels or push them apart if rounding collapses
+        # the risk zone. No new simulated order for this candidate.
+        sh = {k: None for k in ("entry_low", "entry_high", "stop", "t1", "t2", "rr", "stop_pct", "t1_pct")}
+        sh["grid_status"] = "invalid"
+    if all(valid_table01(v, day, t) for v in lo.values()) and _ordered_long(lo):
+        lo["grid_status"] = "verified"
+    else:
+        lo = {k: None for k in lo}
+        lo["grid_status"] = "invalid"
+    out.update(short=sh, long=lo, support=r("support", "down"), resistance=r("res20"), high52=r("res250"))
+    return out
 
 
 def test_short_plan(prices, short_score: pd.DataFrame, L: dict, days: int = 10, top: int = 10) -> dict | None:
