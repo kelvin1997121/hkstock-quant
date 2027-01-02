@@ -12,6 +12,7 @@ before and stay beside these. The rules here are registered: do not change them 
 from __future__ import annotations
 
 import math
+import re
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
@@ -221,15 +222,36 @@ def backtests(prices, short: pd.DataFrame, long: pd.DataFrame, L: dict, m: str) 
 
 
 # ---------------------------------------------------------------- part 4: the daily pick records
-def _published(stamp: str) -> datetime:
-    t = datetime.fromisoformat(stamp)
-    return t if t.tzinfo else t.replace(tzinfo=ZoneInfo("Asia/Hong_Kong"))
+# A receipt needs an actual publication time, not a date masquerading as midnight.
+# The native writers use minute-precision HKT; allow ISO timestamps with seconds,
+# fractional seconds and explicit UTC offsets as well.
+_PUBLICATION_STAMP = re.compile(
+    r"(?:[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{8})[ T]"
+    r"(?:[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:[.,][0-9]{1,6})?)?"
+    r"|[0-9]{4}(?:[0-9]{2}(?:[.,][0-9]{1,6})?)?)"
+    r"(?:Z|[+-](?:[01][0-9]|2[0-3])(?::?[0-5][0-9])?)?"
+)
+
+
+def _published(stamp: object, m: str) -> tuple[datetime, date] | None:
+    if not isinstance(stamp, str) or not _PUBLICATION_STAMP.fullmatch(stamp):
+        return None
+    try:
+        t = datetime.fromisoformat(stamp)
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=ZoneInfo("Asia/Hong_Kong"))
+        # Keep the actual instant for the first-open comparison; only membership
+        # in the prospective sample uses the exchange-local calendar day.
+        return t, t.astimezone(paper.TZ[m]).date()
+    except (ValueError, OverflowError):
+        return None
 
 
 def pick_record(prices, log: dict, key: str, index: str, m: str, start: date) -> dict:
     """Every call buys its frozen basket at the first open after it was published and sells at the
     close of the fifth session. Descriptive only. Stock returns include dividends, the index does not."""
-    out = {"start": start.isoformat(), "calls": 0, "pending": 0, "missing": 0, "no_picks": 0}
+    out = {"start": start.isoformat(), "calls": 0, "pending": 0, "missing": 0, "no_picks": 0,
+           "invalid_logged": 0}
     if prices.open is None:
         return {**out, "unavailable": True}
     seen, opens, close = prices.valid_bars(), prices.open, prices.close
@@ -237,10 +259,17 @@ def pick_record(prices, log: dict, key: str, index: str, m: str, start: date) ->
     open_at = [datetime(d.year, d.month, d.day, 9, 30, tzinfo=paper.TZ[m]) for d in idx]
     y, vs_index, vs_list = {}, {}, {}
     for _, e in sorted(log.items()):
-        if not e.get("logged") or not e.get("universe"):
+        if e.get("logged") is None or not e.get("universe"):
             continue
-        when = _published(e["logged"])
-        if when.date() < start:
+        receipt = _published(e["logged"], m)
+        if receipt is None:
+            # Unknown calendar membership: report without guessing a day or
+            # treating the entry as a zero-return call. Legacy missing receipts
+            # retain their prior treatment above.
+            out["invalid_logged"] += 1
+            continue
+        when, local_day = receipt
+        if local_day < start:
             continue
         picks = list(dict.fromkeys(e.get(key) or []))
         if not picks:

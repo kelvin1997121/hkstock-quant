@@ -5,7 +5,7 @@ import copy
 import json
 import shutil
 import subprocess
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -149,9 +149,17 @@ def bars(seed=0, names=("0700.HK", "AAPL"), flat=False):
     return paper.Bars(out)
 
 
+def ct_bars(seed=0):
+    b = bars(seed)
+    for t in ("AAPL", "^GSPC", "SPY"):
+        f = b.frames[t]
+        b.frames[t] = f[[paper.is_trading("us", d.date()) for d in f.index]]
+    return b
+
+
 def us_log(b, n=30, t="AAPL"):
     log = {"us": {}}
-    for d in DAYS[:n]:
+    for d in b.frames[t].index[:n]:
         px = b.get(t, d.date())["c"]
         log["us"][d.date().isoformat()] = {"plans": [
             {"t": t, "eh": round(px * 1.001, 2), "el": px, "stop": round(px * .97, 2), "t1": round(px * 1.03, 2)},
@@ -161,12 +169,12 @@ def us_log(b, n=30, t="AAPL"):
 
 def scored(b, log, start=date(2027, 1, 4), now=datetime(2027, 3, 31, 23, tzinfo=UTC)):
     store = {}
-    assert plans.score(log, "us", now, download=lambda *a: b, daily=store, start_day=start)
+    assert plans.score(log, "us", now, download=lambda *a: b, daily=store, start_day=start, receipt_at=now)
     return store
 
 
 def test_daily_results_add_up_to_each_plan_and_the_old_outcome_is_untouched():
-    b = bars(4)
+    b = ct_bars(4)
     b.frames["AAPL"].loc[DAYS[6], "Dividends"] = .5
     old, log = us_log(b), us_log(b)
     plans.score(old, "us", datetime(2027, 3, 31, 23, tzinfo=UTC), download=lambda *a: b)
@@ -191,20 +199,20 @@ def test_daily_results_add_up_to_each_plan_and_the_old_outcome_is_untouched():
 
 
 def test_sample_starts_on_the_first_day_and_never_skips_an_unfinished_one():
-    b = bars(4)
+    b = ct_bars(4)
     log = us_log(b)
-    start = DAYS[10].date()
+    start = b.frames["AAPL"].index[10].date()
     store = scored(b, log, start)
     assert min(k[:10] for k in store["us"]["plans"]) >= start.isoformat()
     assert plans_daily.summarise(log, store, "us", start)["days_logged"] == 20
-    log["us"][DAYS[12].date().isoformat()]["plans"][0]["out"] = {"status": "open", "final": False}
+    log["us"][b.frames["AAPL"].index[12].date().isoformat()]["plans"][0]["out"] = {"status": "open", "final": False}
     assert plans_daily.summarise(log, store, "us", start)["signal_days"] == 2
     assert not plans_daily.eligible("hk", "2027-02-01", {}, start)
     assert plans_daily.eligible("hk", "2027-02-01", {"cohort": "hk_grid_v1"}, start)
 
 
 def test_a_plan_without_an_index_price_waits_and_is_asked_for_again():
-    b = bars(4)
+    b = ct_bars(4)
     log = us_log(b, 5)
     hole = copy.deepcopy(b)
     first = scored(b, copy.deepcopy(log))["us"]["plans"]
@@ -214,7 +222,7 @@ def test_a_plan_without_an_index_price_waits_and_is_asked_for_again():
     waiting = plans_daily.owed(store, log, "us", date(2027, 1, 4))
     assert waiting and all((e["plans"][0]["out"])["final"] for e in log["us"].values())
     log["evaluated"] = {}
-    assert plans.score(log, "us", datetime(2027, 3, 31, 23, tzinfo=UTC), download=lambda *a: b, daily=store, start_day=date(2027, 1, 4))
+    assert plans.score(log, "us", datetime(2027, 3, 31, 23, tzinfo=UTC), download=lambda *a: b, daily=store, start_day=date(2027, 1, 4), receipt_at=datetime(2027, 3, 31, 23, tzinfo=UTC))
     assert store["us"]["plans"] == first
 
 
@@ -226,7 +234,7 @@ def test_index_dividend_counts_for_the_index_side():
 
 
 def test_daily_verdict_needs_the_full_sample_and_all_three_figures():
-    x = lambda mean, t: {"mean": mean, "t": t, "t_nw": t}
+    x = lambda mean, t: {"mean": mean, "raw_mean": mean, "t": t, "t_nw": t}
     s = {"signal_days": 120, "done": 150, "sessions": 130, "net": x(.01, 2.1), "excess": x(.01, 2.1),
          "excess_open": x(.01, 2.1), "win_rate": .5, "fill_rate": .9}
     assert plans_daily.verdict(s)["pass"]
@@ -390,7 +398,7 @@ def test_only_the_plan_update_starts_the_sample(tmp_path, monkeypatch):
 def test_page_shows_the_new_figures_and_stays_silent_without_them():
     html = (Path(__file__).resolve().parents[1] / "docs" / "index.html").read_text(encoding="utf-8")
     cut = lambda a, b: a + html.split(a, 1)[1].split(b, 1)[0]
-    b = bars(4)
+    b = ct_bars(4)
     log = us_log(b)
     store = scored(b, log)
     daily = plans_daily.build_view(log, store, {"hk": date(2027, 1, 4), "us": date(2027, 1, 4)}, NOW)
@@ -404,3 +412,65 @@ if(els.pmatched.hidden||!els.pmatched.innerHTML.includes("樣本唔夠")||/undef
 const h=planDailyRows({json.dumps(daily)});
 if(!h.includes("30/120")||!h.includes("Newey-West")||!h.includes("唔睇位照買")||/undefined|NaN/.test(h))throw Error(h);"""
     subprocess.run(["node", "-e", js], check=True, capture_output=True, text=True)
+
+
+def _ct_fixture(values, index_reg=0., index_open=0., m="hk"):
+    """Synthetic first 120 complete dates; two final plans/date and one session/path."""
+    log, paths, sessions = {m: {}}, {}, []
+    start = date(2027, 1, 4)
+    for i, v in enumerate(values):
+        day = (start + timedelta(days=i)).isoformat()
+        session = (start + timedelta(days=i + 1)).isoformat()
+        sessions.append(session)
+        e = {"plans": []}
+        if m == "hk":
+            e["cohort"] = "hk_grid_v1"
+        log[m][day] = e
+        for ticker in ("A", "B"):
+            e["plans"].append({"t": ticker, "out": {"status": "done", "final": True,
+                               "why": "到期", "net": v, "idx": index_reg}})
+            paths[f"{day}|{ticker}"] = {session: [v, index_reg, index_open]}
+    return log, {m: {"sessions": sessions, "plans": paths}}, start
+
+
+def test_ct_constant_zero_variance_and_unrounded_mean():
+    for m in ("hk", "us"):
+        log, store, start = _ct_fixture([.015] * 120, m=m)
+        frozen = copy.deepcopy((log, store))
+        s = plans_daily.summarise(log, store, m, start)
+        assert s["signal_days"] == 120 and s["done"] == 240 and s["sessions"] == 120
+        assert all(s[k]["t"] is None and s[k]["t_nw"] is None for k in ("net", "excess", "excess_open"))
+        assert not plans_daily.verdict(s)["pass"] and (log, store) == frozen
+        log, store, start = _ct_fixture([.0000039, .0000041] * 60, m=m)
+        s = plans_daily.summarise(log, store, m, start)
+        assert s["net"]["mean"] == 0.0 and 0 < s["net"]["raw_mean"] < .000005
+        assert plans_daily.verdict(s)["pass"]
+        for k in ("net", "excess", "excess_open"):
+            wrong = {**s, k: {**s[k], "t": 1.999999999}}
+            assert not plans_daily.verdict(wrong)["pass"]
+        missing = {**s, "net": {k:v for k,v in s["net"].items() if k != "raw_mean"}}
+        assert not plans_daily.verdict(missing)["pass"]
+
+
+def test_ct_near_constant_and_missing_path_fail_closed():
+    vals = [.015, np.nextafter(.015, 1.)] * 60
+    p = plans_daily._plan_portfolio_t(vals)
+    assert np.isfinite(p["t"]) and p["t"] > 0
+    assert plans_daily._plan_portfolio_t([float("nan"), .01, .02])["t"] is None
+    log, store, start = _ct_fixture([.014, .016] * 60)
+    first_key = next(iter(store["hk"]["plans"]))
+    del store["hk"]["plans"][first_key]
+    s = plans_daily.summarise(log, store, "hk", start)
+    assert s["signal_days"] == 0 and plans_daily.verdict(s) is None
+
+
+def test_ct_both_matched_benchmarks_must_pass_and_frozen_verdict_stays():
+    log, store, start = _ct_fixture([.014, .016] * 60, index_open=.02)
+    s = plans_daily.summarise(log, store, "hk", start)
+    assert s["net"]["t"] >= 2 and s["excess"]["t"] >= 2 and s["excess_open"]["raw_mean"] < 0
+    assert not plans_daily.verdict(s)["pass"]
+    old = {"taken": "then", "pass": False, "net": {"mean": .01, "t": 2.1, "t_nw": 2.1}}
+    store["verdict"] = {"hk_ct_v1": copy.deepcopy(old)}
+    v = plans_daily.build_view(log, store, {"hk": start}, NOW)
+    assert v["markets"]["hk_ct_v1"]["verdict"] == old
+    assert store["verdict"]["hk_ct_v1"] == old

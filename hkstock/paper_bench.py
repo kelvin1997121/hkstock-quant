@@ -79,7 +79,9 @@ def _calendar(bars, start: datetime, now: datetime) -> list[tuple[date, list[str
     """Dates since the start with the markets that traded, up to the last date with nothing unfinished."""
     days: dict[date, list[str]] = {}
     blocked = None
-    for _, m, d in paper.sessions(start, now):
+    # A date is not complete while another market's session for that date has yet to open.
+    # Look ahead on the calendar only; the finished_at guard below still forbids future bars.
+    for _, m, d in paper.sessions(start, now + timedelta(days=1)):
         if paper.finished_at(m, d) > now or (bars.get(paper.INDEX[m], d) is None
                                              and now - paper.finished_at(m, d) < timedelta(days=2)):
             blocked = min(blocked or d, d)
