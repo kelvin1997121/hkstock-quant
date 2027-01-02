@@ -150,4 +150,31 @@ A calculation error found later may be fixed, listed below with its date and eff
 - Real orders smaller than the registered size cost more in percent.
 
 ## Amendments
-(none)
+- 2027-01-02 HKT (before any new daily plan path or verdict): correct Part 3 session evidence.
+  Scheduled market dates between entry and exit must be complete with observed stock, index and
+  benchmark-fund bars and corporate-action fields; an unexplained gap (including a possible suspension
+  or extraordinary closure without an independent receipt) waits rather than being assumed absent or
+  carried. Unexpected non-session prices/actions (including partial rows) park the path, and benchmark dividends use the verified previous held-session fund close. Unobserved scheduled
+  days between completed paths also prevent a verdict. A late actual observation may complete a
+  not-yet-recorded path only if it reconciles to the immutable trade outcome within its existing rounding
+  precision and supports the original fill and exit rules with structurally valid OHLC, with local evaluation cutoff and post-download observation time and hashes recorded; these
+  do not attest provider publication time. Final unfilled, void or split cash decisions require the complete scheduled prefix and native outcome replay before counting. An empty first-written candidate list is observed but remains unknown selection, not a verified zero-return or a skipped day, since no explicit source authority distinguishes missing feature inputs; resolution needs separate prospective authority and this leading cohort may remain parked indefinitely. Old paths, earlier cohorts, fills and frozen verdicts are not
+  rewritten or relabelled. No new historical samples, cost rules, statistical rules or thresholds.
+- 2027-01-02 HKT (before any daily plan result or verdict in `data/plan_daily.json`): calculation correction
+  for the Part 3 samples only. The t of an exactly constant session series is undefined, rather than
+  a large finite value caused by floating-point cancellation. Variance is centered at an actual sample
+  before summing; a genuinely distinct series is still assessed under the same formula. The positive-mean
+  condition uses the unrounded sum divided by signal days, not the five-decimal display value; the t
+  condition already uses the unrounded t. All three conditions still apply, with the same 120-day /
+  150-trade minimum and both matched benchmark paths. Earlier methods, records, calculations and frozen
+  verdicts are untouched. No past daily result is reconstructed or relabelled.
+- 2027-01-02, Part 4: correct the comparison of a publication receipt's calendar date
+  to the recorded market-local launch day. A receipt expressed in Hong Kong time, UTC or
+  an explicit offset must have the same sample membership for the same instant. The two
+  US calls for 2026-12-31 were published on that exchange-local date, before the recorded
+  US launch day (2027-01-01), despite their Hong Kong dates being 2027-01-01. They are
+  excluded from this descriptive sample; no completed result for them has been published
+  under Part 4. Missing legacy receipts remain excluded, and malformed publication
+  timestamps with a recorded stock list are separately reported rather than guessed or
+  counted as zero. The launch day, frozen records, next-open entry instant, five-session
+  horizon, costs, benchmarks, and all verdict rules remain unchanged.

@@ -787,8 +787,9 @@ function render(d){
       <div class="note">短炒頭10隻平均跑贏股票池 <b class="${cls(lv.short_excess)}">${fpct(lv.short_excess)}</b>(勝率 ${fpct(lv.short_hit)})· 型勢方向啱 ${fpct(lv.regime_hit)}</div>`
     : `<div class="note">實戰紀錄暫未有已完成計分樣本。</div>`) +
     (lv.pick_n != null ? `<div class="sub">系統：${coverage(lv)}<br>Claude：${coverage(clv)}</div>` : "");
-  const pd = d.picks_daily, pr = (name, x) => x.calls ? `<div class="sub">${name}:${x.calls} 次,扣費後平均每次 ${fpct(x.net.mean)}(t ${fnum(x.net.t)}),減指數 ${fpct(x.vs_index.mean)}(t ${fnum(x.vs_index.t)}),減股票池 ${fpct(x.vs_list.mean)}(t ${fnum(x.vs_list.t)})</div>`
-    : `<div class="sub">${name}:由 ${esc(x.start)} 起記錄,未有已完成樣本。</div>`;
+  const pd = d.picks_daily, pr = (name, x) => (x.calls ? `<div class="sub">${name}:${x.calls} 次,扣費後平均每次 ${fpct(x.net.mean)}(t ${fnum(x.net.t)}),減指數 ${fpct(x.vs_index.mean)}(t ${fnum(x.vs_index.t)}),減股票池 ${fpct(x.vs_list.mean)}(t ${fnum(x.vs_list.t)})</div>`
+    : `<div class="sub">${name}:由 ${esc(x.start)} 起記錄,未有已完成樣本。</div>`) +
+    (x.invalid_logged ? `<div class="sub">${name}:有股票名單但發佈時間無效 ${x.invalid_logged} 次(日期未能核實，不計入)。</div>` : "");
   if (pd) $("live").innerHTML += `<div class="sub" style="margin-top:8px"><b>新計法:下一個開市價買入、第 5 日收市賣出、扣真實費用</b>(只供參考;股票回報連股息,指數未連)</div>${pr("系統", pd.system)}${pr("Claude", pd.claude)}`;
   renderLiveCharts(d);
 }
@@ -1143,17 +1144,21 @@ function renderPlans(){
 // the same plans as one daily portfolio, so overlapping trades are not counted as separate evidence
 function planDailyRows(d){
   const sg = v => v == null ? "–" : `<span class="${cls(v)}">${pct(v, 2)}</span>`, tt = v => v == null ? "–" : num(v, 2);
-  const cell = x => `<td>${sg(x.mean)}<div class="sub">t ${tt(x.t)}</div></td>`;
+  const rawMean = x => x.raw_mean ?? x.mean;
+  const decisionMean = x => rawMean(x) == null ? "–" : `<span class="${cls(rawMean(x))}">${pct(rawMean(x), 6)}</span>`;
+  const decisionT = x => x.t == null ? "–" : num(x.t, 6);
+  const cell = x => `<td>${decisionMean(x)}<div class="sub">t ${decisionT(x)}</div></td>`;
   const row = (name, k) => { const v = k.verdict, x = v || k;
     const state = v ? `<b class="${v.pass ? "pos" : "neg"}">${v.pass ? "合格" : "不合格"}</b><div class="sub">${esc(v.taken)} 判斷</div>`
-      : `<span class="sub">樣本唔夠</span><div class="sub">${k.signal_days}/${d.min_days} 日 · ${k.done}/${d.min_trades} 單</div>`;
+      : `<span class="sub">${k.selection_integrity_pending ? "等待候選資料核對" : k.path_integrity_pending ? "等待完整交易日資料" : "樣本唔夠"}</span><div class="sub">${k.signal_days}/${d.min_days} 日 · ${k.done}/${d.min_trades} 單</div>`;
     return `<tr><td class="l"><b>${name}</b><div class="sub">由 ${esc(k.start)} 起</div></td><td>${k.days_logged}</td><td>${k.plans}</td><td>${k.done}</td>
-      <td>${k.fill_rate == null ? "–" : ap(k.fill_rate, 0)}</td><td>${k.win_rate == null ? "–" : ap(k.win_rate, 0)}</td>${cell(x.net)}${cell(x.excess)}<td>${sg(x.excess_open.mean)}<div class="sub">t ${tt(x.excess_open.t)}</div></td><td>${state}</td></tr>`; };
+      <td>${k.fill_rate == null ? "–" : ap(k.fill_rate, 0)}</td><td>${k.win_rate == null ? "–" : ap(k.win_rate, 0)}</td>${cell(x.net)}${cell(x.excess)}<td>${decisionMean(x.excess_open)}<div class="sub">t ${decisionT(x.excess_open)}</div></td><td>${state}</td></tr>`; };
   const more = (name, k) => k.done ? `<div>${name}:Newey-West t 淨回報 ${tt(k.net.t_nw)}、減指數 ${tt(k.excess.t_nw)}、開市計 ${tt(k.excess_open.t_nw)};減「唔睇位照買」每單 ${sg(k.vs_base_mean)};` +
     Object.entries(k.by_exit).map(([w, x]) => `${esc(w)} ${x.n} 單平均 ${sg(x.avg)}`).join("、") + `</div>` : "";
   const extra = more("港股", d.markets.hk_ct_v1) + more("美股", d.markets.us_ct_v1);
   return `<tr><td class="l" colspan="10"><b>新計法(逐日組合)</b><div class="sub">上面嘅 t 值將重疊嘅交易當獨立樣本,會高估把握;港股新價位格嗰行只作參考。
-    下面每個交易日只計一次,未成交嘅當現金,要 ${d.min_days} 個訊號日先判斷一次。最後一欄數字係由買入日開市計指數嘅版本,兩種都要過關。</div></td></tr>
+    下面每個交易日只計一次,未成交嘅當現金,要 ${d.min_days} 個訊號日先判斷一次。最後一欄數字係由買入日開市計指數嘅版本,兩種都要過關。
+    判斷用未四捨五入回報及 t 值,完全無變異嘅序列冇有效 t;顯示數字會取整。</div></td></tr>
     <tr><th class="l">市場</th><th>記錄日數</th><th>已計計劃</th><th>完成交易</th><th>成交率</th><th>勝率</th><th>每訊號日淨回報</th><th>減指數</th><th>減指數(開市計)</th><th>判斷</th></tr>` +
     row("港股", d.markets.hk_ct_v1) + row("美股", d.markets.us_ct_v1) +
     (extra ? `<tr><td class="l sub" colspan="10">只供參考,唔影響判斷:${extra}</td></tr>` : "");

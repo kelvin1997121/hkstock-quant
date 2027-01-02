@@ -255,10 +255,13 @@ def last_finished(m: str, now: datetime) -> date:
     raise RuntimeError("no finished session in the last two weeks")
 
 
-def score(log: dict, m: str, now: datetime, download=None, daily: dict | None = None, start_day: date | None = None) -> bool:
+def score(log: dict, m: str, now: datetime, download=None, daily: dict | None = None, start_day: date | None = None,
+          receipt_at: datetime | None = None) -> bool:
     """Follow the unfinished plans of one market, once per finished session. With `daily`, the plans of the
     samples registered on 2027-01-02 also leave their result by session there (plans_daily.py)."""
     done = last_finished(m, now)
+    if daily is not None and start_day is not None:
+        plans_daily._marked_box(daily, m)
     pend = [(day, rec) for day, e in log.get(m, {}).items() for rec in e["plans"] if not (rec.get("out") or {}).get("final")]
     # finished plans whose daily result is still missing (no index price at the time) need their prices again
     owed = plans_daily.owed(daily, log, m, start_day) if daily is not None and start_day is not None else []
@@ -284,7 +287,8 @@ def score(log: dict, m: str, now: datetime, download=None, daily: dict | None = 
         if out is not None:
             rec["out"] = out
     if daily is not None and start_day is not None:
-        plans_daily.note(daily, log, m, bars, done, start_day)
+        plans_daily.note(daily, log, m, bars, done, start_day, evaluated_at=now,
+                         observed_at=receipt_at or datetime.now(paper.UTC))
     log["evaluated"][m] = done.isoformat()
     return True
 
@@ -333,8 +337,10 @@ def update(now: datetime | None = None) -> dict:
     daily = paper.read_json(plans_daily.STORE, {})
     starts = {m: measure.start_now(m, now.astimezone(paper.TZ[m]).date()) for m in ("hk", "us")}
     for m in ("hk", "us"):
+        plans_daily._marked_box(daily, m)
         d = paper.read_json(paper.DOCS / paper.STOCK_FILES[m], {})
         if record(log, m, d, now.astimezone(paper.TZ[m]).date(), now):
+            plans_daily.note_selection(daily, log, m, d, now, starts[m])
             print(f"  plans {m}: recorded {len(log[m][d['asof']]['plans'])} plans for {d['asof']}")
     for m in ("hk", "us"):
         try:
